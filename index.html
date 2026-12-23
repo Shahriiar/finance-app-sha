@@ -70,6 +70,9 @@ button:active:not(.front){scale:.94;opacity:.75}
 #adots{position:absolute;right:9px;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;gap:6px;pointer-events:none}
 #adots span{width:6px;height:6px;border-radius:50%;background:rgba(128,128,128,.6)}
 #adots span.on{background:#fff;box-shadow:0 0 0 1px rgba(0,0,0,.4)}
+.head{display:flex;align-items:center;justify-content:space-between;font-weight:700;margin-bottom:6px}
+.arrow{width:44px;height:44px;font-size:22px}
+#body select{flex:1;min-width:0;height:40px;margin:0}
 #toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:var(--field);border:1px solid var(--ln);padding:10px 16px;border-radius:12px;font-size:13px;white-space:nowrap;display:none}
 .row{display:flex;align-items:center;gap:10px;min-height:54px;border-bottom:1px solid var(--ln);font-size:14px;font-weight:500;width:100%;text-align:left}
 .row i{font-size:20px}.row label,.row .grow{flex:1}.row select,.row input{width:150px;margin:0;height:38px}
@@ -277,7 +280,8 @@ const DEFAULT_DB = () => ({
   acc: [{ id: "main", name: "Основной счёт", open: 0 }],
   ops: [],
   cats: { e: [["home","Дом"],["car","Машина"],["tools-kitchen-2","Еда"],["glass","Ресторан"]], i: [["briefcase","Бизнес"],["chart-line","Инвестиции"],["building","Аренда"]] },
-  gone: { e: [], i: [] }
+  gone: { e: [], i: [] },
+  limits: {}
 });
 let db = DEFAULT_DB(), meta = null;
 const CHUNK = 3500;
@@ -324,7 +328,7 @@ async function closeSheet() {
   closing = true;
   const out = !still && $("app").animate([{ transform: "none", opacity: 1 }, { transform: "translateY(60%)", opacity: 0 }], { duration: 220, easing: "cubic-bezier(.4,0,1,1)", fill: "forwards" });
   if (out) await out.finished;
-  home();
+  returnTo();
   if (out) out.cancel();
   animate("zoom", 260);
   closing = false;
@@ -342,13 +346,13 @@ const shown = c => hidden ? "••••" : money(c); // только для г
 const pad = n => String(n).padStart(2, "0");
 const iso = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 const today = () => iso(new Date());
-function period() {
+function period(shift = 0) {
   const now = new Date(), day = Number(prefs.monthStart) || 1;
-  const start = new Date(now.getFullYear(), now.getMonth() - (now.getDate() < day ? 1 : 0), day);
-  return [iso(start), iso(new Date(start.getFullYear(), start.getMonth() + 1, day))];
+  const month = now.getMonth() - (now.getDate() < day ? 1 : 0) + shift;
+  return [iso(new Date(now.getFullYear(), month, day)), iso(new Date(now.getFullYear(), month + 1, day))];
 }
 const live = () => db.ops.filter(o => !o.del);
-const monthOps = () => { const [a, b] = period(); return live().filter(o => o.date >= a && o.date < b); };
+const monthOps = shift => { const [a, b] = period(shift); return live().filter(o => o.date >= a && o.date < b); };
 const balance = id => live().reduce((s, o) => {
   if (o.type === "i" && o.acc === id) return s + o.sum;
   if (o.type === "e" && o.acc === id) return s - o.sum;
@@ -538,9 +542,10 @@ function accounts(mode, op) {
 }
 
 // ---------- список операций со свайпом ----------
-function opList(box) {
-  const ops = live().filter(mine).reverse().sort((a, b) => b.date.localeCompare(a.date)).slice(0, 30);
-  if (!ops.length) return box.innerHTML = `<div class="center" style="padding:26px 0;color:var(--mu);font-size:14px">Пока нет операций</div>`;
+let returnTo = () => home();
+function opList(box, list, show, empty) {
+  const ops = list.slice().reverse().sort((a, b) => b.date.localeCompare(a.date));
+  if (!ops.length) return box.innerHTML = `<div class="center" style="padding:26px 0;color:var(--mu);font-size:14px">${empty}</div>`;
   let day = "", opened = null;
   ops.forEach(o => {
     if (o.date !== day) { day = o.date; box.insertAdjacentHTML("beforeend", `<div style="font-size:12px;color:var(--mu);margin-top:10px">${day === today() ? "Сегодня" : day.split("-").reverse().join(".")}</div>`); }
@@ -550,7 +555,7 @@ function opList(box) {
     const sub = o.type === "t" ? `${accName(o.acc)} → ${accName(o.to)}` : accName(o.acc) + (o.note ? " · " + o.note : "");
     const color = o.type === "i" ? "var(--gr)" : o.type === "e" ? "var(--red)" : "var(--tx)";
     wrapEl.innerHTML = `<div class="acts"><button data-a="edit">${icon("pencil")}<span>Изменить</span></button><button data-a="del" style="color:var(--red)">${icon("trash")}<span>Удалить</span></button></div>
-      <button class="front">${icon(icons[o.type])}<span style="flex:1;min-width:0"><span style="display:block">${esc(o.cat)}</span><span style="display:block;font-size:12px;color:var(--mu);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(sub)}</span></span><b style="color:${color}">${o.type === "i" ? "+" : o.type === "e" ? "−" : ""}${shown(o.sum)}</b></button>`;
+      <button class="front">${icon(icons[o.type])}<span style="flex:1;min-width:0"><span style="display:block">${esc(o.cat)}</span><span style="display:block;font-size:12px;color:var(--mu);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(sub)}</span></span><b style="color:${color}">${o.type === "i" ? "+" : o.type === "e" ? "−" : ""}${show(o.sum)}</b></button>`;
     const front = wrapEl.querySelector(".front");
     let x = null, y = 0, isOpen = false, moved = false;
     const set = v => { isOpen = v; front.style.transition = "transform .25s"; front.style.transform = `translateX(${v ? -160 : 0}px)`; wrapEl.classList.toggle("open", v); if (v) { if (opened && opened !== set) opened(false); opened = set; } };
@@ -564,9 +569,99 @@ function opList(box) {
     front.onpointercancel = () => { x = null; set(isOpen); };
     front.onclick = () => { if (!moved) set(!isOpen); moved = false; };
     wrapEl.querySelector('[data-a="edit"]').onclick = () => o.type === "t" ? go("push", () => accounts("transfer", o)) : go("up", () => addScreen(o));
-    wrapEl.querySelector('[data-a="del"]').onclick = async () => { if (await commit(() => db.ops.find(z => z.id === o.id).del = Date.now())) { home(); toast("Удалено в корзину на 21 день"); } };
+    wrapEl.querySelector('[data-a="del"]').onclick = async () => { if (await commit(() => db.ops.find(z => z.id === o.id).del = Date.now())) { returnTo(); toast("Удалено в корзину на 21 день"); } };
     box.appendChild(wrapEl);
   });
+}
+
+// ---------- история и аналитика ----------
+let monthShift = 0;
+function history(tab) {
+  returnTo = () => history(tab);
+  let query = "", fAcc = "", fCat = "", openCat = null;
+  $("app").innerHTML = `<div class="scroll">
+    <div class="head"><button class="back" id="back" aria-label="Назад">${icon("chevron-left")}</button><span>История и аналитика</span><span style="width:52px"></span></div>
+    <div style="display:flex;align-items:center;justify-content:space-between">
+      <button id="prev" class="arrow" aria-label="Предыдущий месяц">${icon("chevron-left")}</button><b id="month"></b>
+      <button id="next" class="arrow" aria-label="Следующий месяц">${icon("chevron-right")}</button></div>
+    <div id="tabs" style="display:flex;gap:4px;background:var(--field);border-radius:14px;padding:4px;margin-top:6px"></div>
+    <div id="body" style="margin-top:12px"></div></div>${navBar(tab)}`;
+  const draw = () => {
+    const [a, b] = period(monthShift), first = new Date(a + "T00:00");
+    const name = first.toLocaleDateString("ru-RU", { month: "long" });
+    const last = new Date(b + "T00:00"); last.setDate(last.getDate() - 1);
+    const short = d => d.split("-").reverse().slice(0, 2).join(".");
+    $("month").textContent = name[0].toUpperCase() + name.slice(1) + " " + first.getFullYear() + (Number(prefs.monthStart) > 1 ? ` (${short(a)} - ${short(iso(last))})` : "");
+    $("next").disabled = monthShift >= 0; $("next").style.opacity = monthShift >= 0 ? .3 : 1;
+    $("tabs").innerHTML = "";
+    [["list","История"],["stats","Аналитика"]].forEach(([k, n]) => {
+      const t = document.createElement("button");
+      t.textContent = n; t.setAttribute("aria-pressed", k === tab);
+      t.style.cssText = `flex:1;height:40px;border-radius:11px;font-weight:700;background:${k === tab ? "var(--bg)" : "transparent"}`;
+      t.onclick = () => go("zoom", () => history(k));
+      $("tabs").appendChild(t);
+    });
+    tab === "list" ? list() : stats();
+  };
+  function list() {
+    const cats = [...new Set(monthOps(monthShift).map(o => o.cat))];
+    if (!cats.includes(fCat)) fCat = "";
+    const options = (all, items, chosen) => `<option value="">${all}</option>` + items.map(([v, n]) => `<option value="${esc(v)}"${v === chosen ? " selected" : ""}>${esc(n)}</option>`).join("");
+    $("body").innerHTML = `<input id="find" placeholder="Поиск по слову или сумме" aria-label="Поиск" enterkeyhint="search" style="margin:0 0 8px">
+      <div style="display:flex;gap:8px"><select id="facc" aria-label="Счёт">${options("Все счета", db.acc.map(x => [x.id, x.name]), fAcc)}</select>
+      <select id="fcat" aria-label="Категория">${options("Все категории", cats.map(c => [c, c]), fCat)}</select></div><div id="rows"></div>`;
+    const rows = () => {
+      const q = query.trim().toLowerCase().replace(",", ".");
+      const found = monthOps(monthShift).filter(o =>
+        (!fAcc || o.acc === fAcc || o.to === fAcc) && (!fCat || o.cat === fCat) &&
+        (!q || [o.cat, o.note, accName(o.acc), accName(o.to), String(o.sum / 100)].join(" ").toLowerCase().includes(q)));
+      $("rows").innerHTML = "";
+      opList($("rows"), found, money, query || fAcc || fCat ? "Ничего не найдено" : "За этот месяц операций нет");
+    };
+    $("find").value = query;
+    $("find").oninput = e => { query = e.target.value; rows(); };
+    $("facc").onchange = e => { fAcc = e.target.value; rows(); };
+    $("fcat").onchange = e => { fCat = e.target.value; rows(); };
+    rows();
+  }
+  function stats() {
+    const ops = monthOps(monthShift), sum = t => ops.filter(o => o.type === t).reduce((s, o) => s + o.sum, 0);
+    const spent = {}, limits = db.limits || {};
+    ops.filter(o => o.type === "e").forEach(o => spent[o.cat] = (spent[o.cat] || 0) + o.sum);
+    const all = sum("e"), names = [...new Set([...Object.keys(spent), ...db.cats.e.map(c => c[1])])].sort((a, b) => (spent[b] || 0) - (spent[a] || 0));
+    $("body").innerHTML = `<div style="display:flex;justify-content:space-between;font-size:13px">
+        <div>Доходы<div style="font-size:20px;font-weight:700;color:var(--gr)">+${money(sum("i"))}</div></div>
+        <div style="text-align:right">Расходы<div style="font-size:20px;font-weight:700;color:var(--red)">${money(all)}</div></div></div>
+      <div style="font-size:13px;margin:14px 0 6px">Куда ушли деньги, ${prefs.currency}. Нажми на категорию, чтобы задать лимит на месяц.</div><div id="bars"></div>`;
+    names.forEach(c => {
+      const v = spent[c] || 0, limit = limits[c], over = limit && v > limit;
+      const box = document.createElement("div"), head = document.createElement("button");
+      box.className = "box";
+      head.style.cssText = "display:block;width:100%;text-align:left";
+      head.setAttribute("aria-expanded", openCat === c);
+      head.innerHTML = `<span style="display:flex;justify-content:space-between;gap:8px"><span>${esc(c)}</span><b>${money(v)}${all ? " · " + Math.round(v / all * 100) + "%" : ""}</b></span>
+        <span style="display:block;height:8px;border-radius:4px;background:var(--field);margin-top:7px"><span style="display:block;height:8px;border-radius:4px;width:${all ? v / all * 100 : 0}%;background:${over ? "var(--red)" : "var(--tx)"}"></span></span>
+        ${limit ? `<span style="display:block;font-size:12px;margin-top:5px;color:${over ? "var(--red)" : "var(--mu)"}">${over ? icon("alert-triangle") + ` Лимит ${money(limit)} превышен на ${money(v - limit)}` : `Лимит ${money(limit)}, осталось ${money(limit - v)}`}</span>` : ""}`;
+      head.onclick = () => { openCat = openCat === c ? null : c; stats(); };
+      box.appendChild(head);
+      if (openCat === c) {
+        box.insertAdjacentHTML("beforeend", `<input id="lim" inputmode="decimal" autocomplete="off" aria-label="Лимит" placeholder="Лимит в месяц (пусто - без лимита)"><button class="main" id="lok">Сохранить лимит</button>`);
+        const input = box.querySelector("#lim");
+        if (limit) input.value = String(limit / 100).replace(".", ",");
+        input.oninput = () => input.value = cleanSum(input.value);
+        box.querySelector("#lok").onclick = async () => {
+          const next = cents(input.value || "0");
+          if (await commit(() => { db.limits = db.limits || {}; if (next > 0) db.limits[c] = next; else delete db.limits[c]; })) { openCat = null; stats(); }
+        };
+      }
+      $("bars").appendChild(box);
+    });
+  }
+  $("back").onclick = () => go("pop", home);
+  $("prev").onclick = () => { monthShift--; draw(); };
+  $("next").onclick = () => { if (monthShift < 0) { monthShift++; draw(); } };
+  wire();
+  draw();
 }
 
 // ---------- настройки ----------
@@ -611,16 +706,22 @@ function settings() {
 }
 
 // ---------- главный экран ----------
-const navBar = () => `<nav><button id="gohome" aria-label="Главная">${icon("home")}</button><button class="soon" style="color:var(--mu)" aria-label="История">${icon("history")}</button>
-      <button class="plus" id="plus" aria-label="Добавить операцию"><span>${icon("plus")}</span></button>
-      <button class="soon" style="color:var(--mu)" aria-label="Аналитика">${icon("chart-bar")}</button><button id="profile" style="color:var(--mu)" aria-label="Настройки">${icon("user")}</button></nav>`;
+const navBar = (active = "home") => `<nav>
+  <button id="gohome" style="${active === "home" ? "" : "color:var(--mu)"}" aria-label="Главная">${icon("home")}</button>
+  <button id="hist" style="${active === "list" ? "" : "color:var(--mu)"}" aria-label="История">${icon("history")}</button>
+  <button class="plus" id="plus" aria-label="Добавить операцию"><span>${icon("plus")}</span></button>
+  <button id="stats" style="${active === "stats" ? "" : "color:var(--mu)"}" aria-label="Аналитика">${icon("chart-bar")}</button>
+  <button id="profile" style="color:var(--mu)" aria-label="Настройки">${icon("user")}</button></nav>`;
 function wire() {
   $("gohome").onclick = () => go("pop", home);
   $("plus").onclick = () => go("up", () => addScreen());
   $("profile").onclick = () => go("push", settings);
+  $("hist").onclick = () => { monthShift = 0; go("push", () => history("list")); };
+  $("stats").onclick = () => { monthShift = 0; go("push", () => history("stats")); };
   document.querySelectorAll(".soon").forEach(b => b.onclick = () => toast("Добавим на следующих шагах"));
 }
 function home() {
+  returnTo = () => home();
   const month = new Date().toLocaleDateString("ru-RU", { month: "long" });
   $("app").innerHTML = `<div id="mark" aria-hidden="true">${logo(300)}</div><div class="scroll">
     <div style="display:flex;justify-content:space-between;align-items:center;font-size:15px;font-weight:500;margin-bottom:8px">
@@ -639,7 +740,7 @@ function home() {
     $("eye").innerHTML = icon(hidden ? "eye-off" : "eye");
     $("inc").textContent = hidden ? "••••" : "+" + money(sumOf("i"));
     $("exp").textContent = shown(sumOf("e"));
-    $("ops").innerHTML = ""; opList($("ops"));
+    $("ops").innerHTML = ""; opList($("ops"), live().filter(mine).sort((a, b) => b.date.localeCompare(a.date)).slice(0, 30), shown, "Пока нет операций");
     $("adots").innerHTML = db.acc.length > 1 ? db.acc.map(a => `<span class="${a.id === current().id ? "on" : ""}"></span>`).join("") : "";
     drawCard();
   };
