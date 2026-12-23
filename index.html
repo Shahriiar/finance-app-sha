@@ -28,14 +28,12 @@ select,input{font:inherit;width:100%;height:44px;padding:0 12px;margin:6px 0 12p
 #card{touch-action:none;user-select:none;cursor:grab;overflow:hidden;border-radius:18px;position:relative}
 #card svg{display:block;width:100%}
 #track{position:relative}
-#track>div:not(.cur){position:absolute;top:0;width:100%}
-#track>.prev{right:calc(100% + 16px)}
-#track>.next{left:calc(100% + 16px)}
+.cur{position:relative}
 .cardbox{position:relative;width:100%;max-width:440px}
-#cdots{position:absolute;left:50%;bottom:8px;transform:translateX(-50%);display:flex;gap:7px;padding:6px 10px;border-radius:12px;background:rgba(0,0,0,.45);opacity:0;pointer-events:none;transition:opacity .3s}
-#cdots.show{opacity:1}
-#cdots span{width:8px;height:8px;border-radius:50%;background:rgba(255,255,255,.4)}
-#cdots span.on{background:#fff}
+.total{position:absolute;top:5.5%;right:4%;padding:5px 11px;border-radius:11px;background:rgba(0,0,0,.55);color:#fff;font-size:13px;font-weight:700}
+.design{text-align:center;font-size:12px;padding:5px;border-radius:16px;border:2px solid transparent}
+.design span{display:block;margin-top:6px}
+.design[aria-pressed="true"]{border-color:var(--tx)}
 .tile{width:52px;height:52px;margin:0 auto 6px;border-radius:14px;background:var(--tile);border:1px solid var(--ln);display:flex;align-items:center;justify-content:center;font-size:23px}
 nav{display:flex;width:100%;align-items:center;padding:6px 0 calc(8px + env(safe-area-inset-bottom));font-size:24px;background:var(--bg);border-top:1px solid var(--ln)}
 nav button{flex:1;height:54px;display:flex;align-items:center;justify-content:center}
@@ -52,7 +50,7 @@ nav .plus span{width:52px;height:52px;border-radius:16px;background:var(--tx);co
 button{transition:scale .15s ease,opacity .15s ease}
 button:active:not(.front){scale:.94;opacity:.75}
 .sheet{flex:1;min-height:0;display:flex;flex-direction:column}
-.sheet .scroll{padding-top:4px;padding-bottom:4px}
+.sheet .scroll{padding-top:6px;padding-bottom:4px}
 .sheet .bar,.sheet .bottom{width:100%;max-width:560px;margin:0 auto;padding:0 18px}
 .sheet .bar{display:flex;align-items:center;justify-content:space-between;font-weight:700;padding-top:8px}
 .sheet .bottom{padding-bottom:calc(10px + env(safe-area-inset-bottom))}
@@ -64,7 +62,7 @@ button:active:not(.front){scale:.94;opacity:.75}
 #cats button{flex:0 0 68px}
 .blink{animation:blink 1s ease-in-out infinite}
 @keyframes blink{50%{opacity:.15}}
-.back{width:44px;height:40px;font-size:24px;text-align:left}
+.back{width:52px;height:52px;flex:none;border-radius:16px;font-size:32px;display:flex;align-items:center;justify-content:center;background:var(--field);border:1px solid var(--ln)}
 .corner{position:absolute;top:8px;left:14px;z-index:2}
 #mark{position:fixed;left:0;right:0;top:50%;transform:translateY(-50%);text-align:center;opacity:.07;pointer-events:none;z-index:0}
 #mark svg{width:min(82vw,420px);height:auto}
@@ -139,13 +137,12 @@ function addBack(fn) {
 
 function pinScreen(title, onDone, extra) {
   let code = "", busy = false;
-  $("app").innerHTML = `<div class="scroll center" style="display:flex;flex-direction:column">
+  $("app").innerHTML = `<div id="mark" aria-hidden="true">${logo(300)}</div><div class="scroll center" style="display:flex;flex-direction:column">
     <div style="font-size:30px;margin-top:24px">${icon("lock")}</div>
     <div style="font-size:18px;font-weight:700;margin-top:8px">${title}</div>
     <div class="dots" id="dots"><span></span><span></span><span></span><span></span></div>
     <div class="err" id="err" aria-live="polite"></div>
-    <div class="keys" id="keys"></div><div id="extra"></div>
-    <div style="margin-top:auto;padding-top:16px">${logo(72)}</div></div>`;
+    <div class="keys" id="keys" style="margin-top:auto;padding-top:16px;width:100%"></div><div id="extra" style="min-height:52px;padding-bottom:env(safe-area-inset-bottom)"></div></div>`;
   const paint = () => [...$("dots").children].forEach((d, i) => d.className = i < code.length ? "on" : "");
   ["1","2","3","4","5","6","7","8","9","","0","del"].forEach(k => {
     if (!k) return $("keys").appendChild(document.createElement("span"));
@@ -253,28 +250,26 @@ const D=[['Горы и конь',mount],['Караван',caravan],['Парус�
 
 function cardSvg(k) {
   const [name, art, light] = D[k], f = light ? "#14181b" : "#fff";
-  return `<svg viewBox="0 0 330 206" role="img" aria-label="Карта: ${name}"><clipPath id="fc${k}"><rect width="330" height="206" rx="18"/></clipPath><g clip-path="url(#fc${k})">${art}<text x="22" y="32" style="font-size:13px;font-weight:500;fill:${f}">${esc(current().name)}</text><text x="308" y="32" text-anchor="end" style="font-size:11px;fill:${f};opacity:.85">Всего ${money(total())} ${prefs.currency}</text><text x="22" y="108" style="font-size:13px;font-weight:500;fill:${f}">Баланс</text><text x="22" y="140" style="font-size:${money(balance(current().id)).length > 11 ? 22 : 28}px;font-weight:700;fill:${f}">${money(balance(current().id))} <tspan style="font-size:13px">${prefs.currency}</tspan></text></g></svg>`;
+  return `<svg viewBox="0 0 330 206" role="img" aria-label="Карта: ${name}"><clipPath id="fc${k}"><rect width="330" height="206" rx="18"/></clipPath><g clip-path="url(#fc${k})">${art}<text x="22" y="32" style="font-size:13px;font-weight:500;fill:${f}">${esc(current().name)}</text><text x="22" y="108" style="font-size:13px;font-weight:500;fill:${f}">Баланс</text><text x="22" y="140" style="font-size:${shown(balance(current().id)).length > 11 ? 22 : 28}px;font-weight:700;fill:${f}">${shown(balance(current().id))} <tspan style="font-size:13px">${prefs.currency}</tspan></text></g></svg>`;
 }
-const wrap = n => (n + D.length) % D.length;
 function drawCard() {
-  $("card").innerHTML = `<div id="track"><div class="prev" aria-hidden="true">${cardSvg(wrap(card - 1))}</div><div class="cur">${cardSvg(card)}</div><div class="next" aria-hidden="true">${cardSvg(wrap(card + 1))}</div></div>`;
+  $("card").innerHTML = `<div id="track"><div class="cur">${cardSvg(card)}<div class="total">Всего ${shown(total())} ${prefs.currency}</div></div></div>`;
 }
-const move = (x, smooth) => {
-  const t = $("track"); if (!t) return;
-  t.style.transition = smooth ? "transform .35s cubic-bezier(.22,.7,.3,1)" : "none";
-  t.style.transform = `translateX(${x})`;
-};
-let dotsTimer, sliding = false;
-function slide(step) {
-  sliding = true;
-  move(step > 0 ? "calc(-100% - 16px)" : "calc(100% + 16px)", true);
-  card = wrap(card + step);
-  [...$("cdots").children].forEach((d, i) => d.className = i === card ? "on" : "");
-  $("cdots").classList.add("show");
-  clearTimeout(dotsTimer);
-  dotsTimer = setTimeout(() => $("cdots") && $("cdots").classList.remove("show"), 1500);
-  save("card", String(card));
-  setTimeout(() => { sliding = false; if ($("card")) drawCard(); }, 360);
+// картинка карты без текста и цифр - для выбора дизайна
+let sliding = false;
+const preview = k => `<svg viewBox="0 0 330 206" aria-hidden="true" style="display:block;width:100%"><clipPath id="pv${k}"><rect width="330" height="206" rx="18"/></clipPath><g clip-path="url(#pv${k})">${D[k][1]}</g></svg>`;
+function designs() {
+  $("app").innerHTML = `<div class="scroll">
+    <div style="display:flex;align-items:center;justify-content:space-between;font-size:17px;font-weight:700;margin-bottom:14px"><button class="back" id="back" aria-label="Назад">${icon("chevron-left")}</button><span>Дизайн карты</span><span style="width:52px"></span></div>
+    <div id="grid" style="display:grid;grid-template-columns:1fr 1fr;gap:12px"></div></div>`;
+  $("back").onclick = () => go("pop", settings);
+  D.forEach(([name], k) => {
+    const b = document.createElement("button");
+    b.className = "design"; b.setAttribute("aria-pressed", k === card);
+    b.innerHTML = `${preview(k)}<span>${k === card ? icon("check") + " " : ""}${name}</span>`;
+    b.onclick = async () => { card = k; await save("card", String(card)); go("pop", settings); };
+    $("grid").appendChild(b);
+  });
 }
 
 // ---------- данные: суммы хранятся в копейках ----------
@@ -342,7 +337,8 @@ document.addEventListener("click", e => { const b = e.target.closest("button"); 
 document.addEventListener("keydown", e => { if (e.key === "Enter" && typing()) document.activeElement.blur(); });
 document.addEventListener("touchstart", () => {}, { passive: true }); // чтобы на iPhone работало нажатие кнопок
 
-const money = c => hidden ? "••••" : (c / 100).toLocaleString("ru-RU", { maximumFractionDigits: 2 });
+const money = c => (c / 100).toLocaleString("ru-RU", { maximumFractionDigits: 2 });
+const shown = c => hidden ? "••••" : money(c); // только для главного экрана
 const pad = n => String(n).padStart(2, "0");
 const iso = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 const today = () => iso(new Date());
@@ -363,7 +359,7 @@ const total = () => db.acc.reduce((s, a) => s + balance(a.id), 0);
 let sel = "main";
 const current = () => db.acc.find(a => a.id === sel) || db.acc[0];
 const mine = o => o.acc === current().id || o.to === current().id;
-const sumOf = type => monthOps().filter(o => o.type === type && mine(o)).reduce((s, o) => s + o.sum, 0);
+const sumOf = type => monthOps().filter(o => o.type === type).reduce((s, o) => s + o.sum, 0);
 const accName = id => (db.acc.find(a => a.id === id) || { name: "" }).name;
 
 const cleanSum = v => v.replace(/\./g, ",").replace(/[^\d,]/g, "").replace(/^(\d*,\d{0,2}).*$/, "$1").slice(0, 12);
@@ -376,8 +372,8 @@ function addScreen(op) {
   let expr = op ? String(op.sum / 100).replace(".", ",") : "";
   const isNew = !op;
   $("app").innerHTML = `<div class="sheet" id="sheet">
-    <div class="bar"><button id="x" style="width:44px;height:40px;font-size:24px;text-align:left" aria-label="Назад">${icon("chevron-left")}</button>
-      <span>${op ? "Изменить операцию" : "Новая операция"}</span><span style="width:44px"></span></div>
+    <div class="bar"><button id="x" class="back" aria-label="Назад">${icon("chevron-left")}</button>
+      <span>${op ? "Изменить операцию" : "Новая операция"}</span><span style="width:52px"></span></div>
     <div class="scroll">
       <div id="types" style="display:flex;gap:4px;background:var(--field);border-radius:14px;padding:4px"></div>
       <div class="center" style="padding:8px 0 4px;word-break:break-all"><span id="am" style="font-size:40px;font-weight:700;display:inline-block"></span> <span style="font-size:15px">${prefs.currency}</span></div>
@@ -474,7 +470,7 @@ function accounts(mode, op) {
   let open = null;
   const draw = () => {
     $("app").innerHTML = `<div class="scroll">
-      <div style="display:flex;align-items:center;justify-content:space-between;font-weight:700"><button class="back" id="back" aria-label="Назад">${icon("chevron-left")}</button><span>Счета и банки</span><span style="width:44px"></span></div>
+      <div style="display:flex;align-items:center;justify-content:space-between;font-weight:700"><button class="back" id="back" aria-label="Назад">${icon("chevron-left")}</button><span>Счета и банки</span><span style="width:52px"></span></div>
       <div style="font-size:13px;margin-top:14px">Общий баланс</div>
       <div style="font-size:32px;font-weight:700">${money(total())} <span style="font-size:14px">${prefs.currency}</span></div>
       <div id="list" style="margin-top:12px"></div>
@@ -554,7 +550,7 @@ function opList(box) {
     const sub = o.type === "t" ? `${accName(o.acc)} → ${accName(o.to)}` : accName(o.acc) + (o.note ? " · " + o.note : "");
     const color = o.type === "i" ? "var(--gr)" : o.type === "e" ? "var(--red)" : "var(--tx)";
     wrapEl.innerHTML = `<div class="acts"><button data-a="edit">${icon("pencil")}<span>Изменить</span></button><button data-a="del" style="color:var(--red)">${icon("trash")}<span>Удалить</span></button></div>
-      <button class="front">${icon(icons[o.type])}<span style="flex:1;min-width:0"><span style="display:block">${esc(o.cat)}</span><span style="display:block;font-size:12px;color:var(--mu);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(sub)}</span></span><b style="color:${color}">${o.type === "i" ? "+" : o.type === "e" ? "−" : ""}${money(o.sum)}</b></button>`;
+      <button class="front">${icon(icons[o.type])}<span style="flex:1;min-width:0"><span style="display:block">${esc(o.cat)}</span><span style="display:block;font-size:12px;color:var(--mu);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(sub)}</span></span><b style="color:${color}">${o.type === "i" ? "+" : o.type === "e" ? "−" : ""}${shown(o.sum)}</b></button>`;
     const front = wrapEl.querySelector(".front");
     let x = null, y = 0, isOpen = false, moved = false;
     const set = v => { isOpen = v; front.style.transition = "transform .25s"; front.style.transform = `translateX(${v ? -160 : 0}px)`; wrapEl.classList.toggle("open", v); if (v) { if (opened && opened !== set) opened(false); opened = set; } };
@@ -578,9 +574,10 @@ function settings() {
   const first = !configured;
   const options = (list, current) => list.map(([v, n]) => `<option value="${v}"${v === current ? " selected" : ""}>${n}</option>`).join("");
   $("app").innerHTML = `<div class="scroll">
-    <div style="display:flex;align-items:center;justify-content:space-between;font-size:17px;font-weight:700;margin-bottom:10px">${first ? `<span style="width:44px"></span>` : `<button class="back" id="back" aria-label="Назад">${icon("chevron-left")}</button>`}<span>Настройки</span><span style="width:44px"></span></div>
+    <div style="display:flex;align-items:center;justify-content:space-between;font-size:17px;font-weight:700;margin-bottom:10px">${first ? `<span style="width:52px"></span>` : `<button class="back" id="back" aria-label="Назад">${icon("chevron-left")}</button>`}<span>Настройки</span><span style="width:52px"></span></div>
     <div class="row">${icon("currency-dollar")}<label for="cur">Валюта</label><select id="cur">${options(CURRENCIES.map(c => [c, c]), prefs.currency)}</select></div>
     <div class="row">${icon("palette")}<label for="th">Тема</label><select id="th">${options(Object.entries(THEMES).map(([k, v]) => [k, v[0]]), prefs.theme)}</select></div>
+    <button class="row" id="look">${icon("credit-card")}<span class="grow">Дизайн карты</span><b>Выбрать дизайн</b>${icon("chevron-right")}</button>
     <div class="row">${icon("calendar")}<label for="day">Начало месяца, число</label><input id="day" type="text" inputmode="numeric" maxlength="2"></div>
     <button class="row" id="tap">${icon("eye-off")}<span class="grow">Скрывать суммы нажатием</span><b id="tapv"></b></button>
     ${first ? "" : `<button class="row" id="newpin">${icon("password")}<span class="grow">Сменить пин-код</span>${icon("chevron-right")}</button>`}
@@ -605,6 +602,7 @@ function settings() {
   $("tap").onclick = () => { prefs.tapHide = !prefs.tapHide; tapv(); };
   if (!first) $("newpin").onclick = () => { save("prefs", JSON.stringify(prefs)); createPin(); };
   if (!first) $("back").onclick = () => $("done").click();
+  $("look").onclick = () => go("push", designs);
   $("done").onclick = async () => {
     $("done").disabled = true;
     if (!await save("prefs", JSON.stringify(prefs))) return $("done").disabled = false;
@@ -628,7 +626,7 @@ function home() {
     <div style="display:flex;justify-content:space-between;align-items:center;font-size:15px;font-weight:500;margin-bottom:8px">
       <span>${month[0].toUpperCase() + month.slice(1)} ${new Date().getFullYear()}</span>
       <span style="display:flex;font-size:21px"><button id="eye" style="width:44px;height:36px" aria-label="Скрыть суммы"></button><button class="soon" style="width:36px;height:36px" aria-label="Напоминания">${icon("bell")}</button></span></div>
-    <div class="cardbox"><div id="card"></div><div id="cdots" aria-hidden="true"></div><div id="adots" aria-hidden="true"></div></div>
+    <div class="cardbox"><div id="card"></div><div id="adots" aria-hidden="true"></div></div>
     <div style="display:flex;justify-content:space-between;margin-top:14px;font-size:13px;font-weight:500">
       <div>Доходы<div id="inc" style="font-size:19px;font-weight:700;color:var(--gr)"></div></div>
       <div style="text-align:right">Расходы<div id="exp" style="font-size:19px;font-weight:700;color:var(--red)"></div></div></div>
@@ -637,11 +635,10 @@ function home() {
     <div id="ops" style="border-top:1px solid var(--ln)"></div></div>
     ${navBar()}`;
 
-  D.forEach(() => $("cdots").appendChild(document.createElement("span")));
   const sums = () => {
     $("eye").innerHTML = icon(hidden ? "eye-off" : "eye");
     $("inc").textContent = hidden ? "••••" : "+" + money(sumOf("i"));
-    $("exp").textContent = money(sumOf("e"));
+    $("exp").textContent = shown(sumOf("e"));
     $("ops").innerHTML = ""; opList($("ops"));
     $("adots").innerHTML = db.acc.length > 1 ? db.acc.map(a => `<span class="${a.id === current().id ? "on" : ""}"></span>`).join("") : "";
     drawCard();
@@ -680,18 +677,16 @@ function home() {
     if (x === null) return;
     const dx = e.clientX - x, dy = e.clientY - y;
     if (!axis && Math.max(Math.abs(dx), Math.abs(dy)) > 8) axis = Math.abs(dx) > Math.abs(dy) ? "x" : "y";
-    if (axis === "x") move(`${dx}px`);
     if (axis === "y") lift(dy, false);
   };
   box.onpointerup = e => {
     if (x === null) return;
-    const dx = e.clientX - x, dy = e.clientY - y; x = null;
+    const dy = e.clientY - y; x = null;
     if (!axis) { if (prefs.tapHide) toggle(); }
-    else if (axis === "x") { if (Math.abs(dx) > 50) slide(dx < 0 ? 1 : -1); else move("0px", true); }
-    else if (Math.abs(dy) > 40) switchAccount(dy < 0 ? 1 : -1);
+    else if (axis === "y" && Math.abs(dy) > 40) switchAccount(dy < 0 ? 1 : -1);
     else lift(0, true);
   };
-  box.onpointercancel = () => { x = null; move("0px", true); };
+  box.onpointercancel = () => { x = null; lift(0, true); };
   sums();
 }
 
