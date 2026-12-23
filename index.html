@@ -542,7 +542,7 @@ function toast(text, undo) {
   clearTimeout(toastTimer); toastTimer = setTimeout(hideToast, undo ? 5000 : 2500);
 }
 // адрес сервера для сообщений от бота (после настройки reminders.gs); пусто - только внутри приложения
-const SERVER = "";
+const SERVER = "https://script.google.com/macros/s/AKfycbxzk6cR59EVwn3DRSREMEGEtCNGrijFhkGv2WrG__Ar7aUOjdgWHvOCdCK_J1QKTTYmUg/exec";
 const save = (k, v) => store.set(k, v).then(() => true, () => { toast(tr("Не удалось сохранить")); return false; });
 
 // ---------- согласие и документы ----------
@@ -609,7 +609,7 @@ async function eraseAll() {
   clearTimeout(planTimer);
   while (sending) await new Promise(r => setTimeout(r, 100));
   try {
-    if (SERVER && tg && tg.initData) await fetch(SERVER, { method: "POST", body: JSON.stringify({ initData: tg.initData, items: [], daily: null }) });
+    if (SERVER && prefs.botUsed && tg && tg.initData) await fetch(SERVER, { method: "POST", body: JSON.stringify({ initData: tg.initData, items: [], daily: null }) });
     await store.clearAll();
   } catch (e) { erasing = false; return toast(tr("Не удалось удалить, проверь интернет")); }
   location.reload();
@@ -1923,7 +1923,7 @@ const dueItems = () => {
 };
 let sentPlan = "", planTimer;
 function planReminders() {
-  if (!SERVER || !tg || !tg.initData) return;
+  if (!SERVER || !tg || !tg.initData || !prefs.botUsed) return;
   clearTimeout(planTimer);
   planTimer = setTimeout(async () => {
     const hello = prefs.name ? prefs.name + ", " : "";
@@ -1959,6 +1959,7 @@ function reminders() {
   $("bot").onclick = async () => {
     if (!prefs.bot && (await ask(`<b>${tr("Включить сообщения от бота?")}</b><p style="font-size:14px">${tr("Тексты напоминаний (с именами и суммами), даты и номер твоего Telegram будут передаваться на сервер разработчика в Google. Выключить можно здесь же.")}</p>`, [tr("Согласен, включить")])).i < 0) return;
     prefs.bot = !prefs.bot;
+    if (prefs.bot) prefs.botUsed = true;
     if (prefs.bot && tg && tg.requestWriteAccess && tg.isVersionAtLeast("6.9")) tg.requestWriteAccess();
     store_(); reminders();
   };
