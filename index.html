@@ -7,28 +7,39 @@
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3/dist/tabler-icons.min.css">
 <style>
+:root{--bg:#15181b;--tx:#f4f5f6;--field:#22272b;--ln:#353c41;--mu:#aeb8bd;--tile:rgba(255,255,255,.06);--gr:#6fd39a;--red:#ff7b7b}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;height:100%;overflow:hidden;background:#15181b;color:#f4f5f6;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--tx);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
 button{font:inherit;color:inherit;background:transparent;border:0;padding:0;cursor:pointer}
-input{font:inherit;width:100%;height:44px;padding:0 12px;margin:6px 0 12px;border-radius:12px;border:1px solid #353c41;background:#22272b;color:#f4f5f6}
+select,input{font:inherit;width:100%;height:44px;padding:0 12px;margin:6px 0 12px;border-radius:12px;border:1px solid var(--ln);background:var(--field);color:var(--tx)}
 #dunes{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}
-#app{position:relative;max-width:420px;height:100%;margin:0 auto;display:flex;flex-direction:column}
+#app{position:relative;width:100%;height:100%;display:flex;flex-direction:column}
+.scroll>*{max-width:560px;margin-left:auto;margin-right:auto}
 .scroll{flex:1;min-height:0;overflow-y:auto;padding:16px 18px;scrollbar-width:none}
-.main{width:100%;height:48px;border-radius:14px;background:#eef1f3;color:#14181b;font-weight:700}
-.link{display:block;margin:14px auto 0;padding:10px;color:#aeb8bd;font-size:14px}
+.main{display:block;width:100%;height:48px;border-radius:14px;background:var(--tx);color:var(--bg);font-weight:700}
+.link{display:block;margin:14px auto 0;padding:10px;color:var(--mu);font-size:14px}
 .center{text-align:center}
-.err{min-height:20px;font-size:13px;color:#ff7b7b;text-align:center}
+.err{min-height:20px;font-size:13px;color:var(--red);text-align:center}
 .dots{display:flex;gap:16px;justify-content:center;margin:20px 0 8px}
-.dots span{width:14px;height:14px;border-radius:50%;border:1px solid #f4f5f6}
-.dots span.on{background:#f4f5f6}
+.dots span{width:14px;height:14px;border-radius:50%;border:1px solid var(--tx)}
+.dots span.on{background:var(--tx)}
 .keys{display:grid;grid-template-columns:repeat(3,64px);gap:14px;justify-content:center;margin-top:16px}
-.keys button{width:64px;height:64px;border-radius:50%;background:#22272b;font-size:24px}
+.keys button{width:64px;height:64px;border-radius:50%;background:var(--field);font-size:24px}
 #card{touch-action:pan-y;user-select:none;cursor:grab}
 #card svg{display:block;width:100%}
-.tile{width:52px;height:52px;margin:0 auto 6px;border-radius:14px;background:rgba(255,255,255,.06);border:1px solid #353c41;display:flex;align-items:center;justify-content:center;font-size:23px}
-nav{display:flex;justify-content:space-between;align-items:center;padding:10px 24px calc(12px + env(safe-area-inset-bottom));font-size:23px;background:#15181b}
-nav button{min-width:44px;height:50px}
-#toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:#353c41;padding:10px 16px;border-radius:12px;font-size:13px;white-space:nowrap;display:none}
+.cardbox{position:relative;width:100%;max-width:440px}
+#cdots{position:absolute;left:50%;bottom:8px;transform:translateX(-50%);display:flex;gap:7px;padding:6px 10px;border-radius:12px;background:rgba(0,0,0,.45);opacity:0;pointer-events:none;transition:opacity .3s}
+#cdots.show{opacity:1}
+#cdots span{width:8px;height:8px;border-radius:50%;background:rgba(255,255,255,.4)}
+#cdots span.on{background:#fff}
+.tile{width:52px;height:52px;margin:0 auto 6px;border-radius:14px;background:var(--tile);border:1px solid var(--ln);display:flex;align-items:center;justify-content:center;font-size:23px}
+nav{display:flex;width:100%;align-items:center;padding:6px 0 calc(8px + env(safe-area-inset-bottom));font-size:24px;background:var(--bg);border-top:1px solid var(--ln)}
+nav button{flex:1;height:54px;display:flex;align-items:center;justify-content:center}
+nav .plus span{width:52px;height:52px;border-radius:16px;background:var(--tx);color:var(--bg);display:flex;align-items:center;justify-content:center}
+#toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:var(--field);border:1px solid var(--ln);padding:10px 16px;border-radius:12px;font-size:13px;white-space:nowrap;display:none}
+.row{display:flex;align-items:center;gap:10px;min-height:54px;border-bottom:1px solid var(--ln);font-size:14px;font-weight:500;width:100%;text-align:left}
+.row i{font-size:20px}.row label,.row .grow{flex:1}.row select,.row input{width:150px;margin:0;height:38px}
+.note{font-size:12px;color:var(--mu);margin-top:6px}
 </style>
 </head>
 <body>
@@ -37,13 +48,21 @@ nav button{min-width:44px;height:50px}
 <div id="toast" role="status"></div>
 <script>
 const APP_NAME = "Мои финансы"; // название меняется только здесь
-const CURRENCY = "USD";
+const CURRENCIES = ["USD", "AED", "RUB", "KGS", "EUR"];
+const THEMES = {
+  graphite: ["Графит", {bg:"#15181b",tx:"#f4f5f6",field:"#22272b",ln:"#353c41",mu:"#aeb8bd",tile:"rgba(255,255,255,.06)",gr:"#6fd39a",red:"#ff7b7b"}],
+  light: ["Светлая", {bg:"#f2f3f4",tx:"#14181b",field:"#ffffff",ln:"#c9ced2",mu:"#4f5a61",tile:"#ffffff",gr:"#146c43",red:"#b3261e"}],
+  sand: ["Песок", {bg:"#bfa47a",tx:"#231b0f",field:"#cdb58d",ln:"#8d744d",mu:"#3f3320",tile:"#cdb58d",gr:"#0d4a2a",red:"#8a100c"}]
+};
+let prefs = { currency: "USD", theme: "graphite", monthStart: 1, tapHide: true };
 
 const tg = window.Telegram && window.Telegram.WebApp;
 document.title = APP_NAME;
-if (tg) {
-  tg.ready(); tg.expand();
-  if (tg.isVersionAtLeast("6.1")) { tg.setHeaderColor("#15181b"); tg.setBackgroundColor("#15181b"); }
+if (tg) { tg.ready(); tg.expand(); }
+function applyTheme() {
+  const colors = THEMES[prefs.theme][1];
+  for (const k in colors) document.documentElement.style.setProperty("--" + k, colors[k]);
+  if (tg && tg.isVersionAtLeast("6.1")) { tg.setHeaderColor(colors.bg); tg.setBackgroundColor(colors.bg); }
 }
 const $ = id => document.getElementById(id);
 const icon = c => `<i class="ti ti-${c}" aria-hidden="true"></i>`;
@@ -72,12 +91,13 @@ function toast(text) {
 const save = (k, v) => store.set(k, v).then(() => true, () => { toast("Не удалось сохранить, проверь интернет"); return false; });
 
 // ---------- пин-код ----------
-let auth = null, card = 0, hidden = false;
+let auth = null, card = 0, hidden = false, configured = false;
+const enter = () => configured ? home() : settings();
 
 function pinScreen(title, onDone, extra) {
   let code = "", busy = false;
   $("app").innerHTML = `<div class="scroll center">
-    <div style="margin-top:20px;font-size:14px;color:#aeb8bd" id="appname"></div>
+    <div style="margin-top:20px;font-size:14px;color:var(--mu)" id="appname"></div>
     <div style="font-size:30px;margin-top:14px">${icon("lock")}</div>
     <div style="font-size:18px;font-weight:700;margin-top:8px">${title}</div>
     <div class="dots" id="dots"><span></span><span></span><span></span><span></span></div>
@@ -118,7 +138,7 @@ function createPin(error) {
 function secretSetup(pin) {
   $("app").innerHTML = `<div class="scroll">
     <h2 style="font-size:20px">Секретный вопрос</h2>
-    <p style="font-size:14px;color:#aeb8bd">Поможет, если забудете пин-код.</p>
+    <p style="font-size:14px;color:var(--mu)">Поможет, если забудете пин-код.</p>
     <label for="q">Вопрос</label><input id="q" maxlength="80" placeholder="Например: имя первого учителя">
     <label for="a">Ответ</label><input id="a" maxlength="40" autocomplete="off">
     <div class="err" id="err" aria-live="polite"></div>
@@ -130,14 +150,14 @@ function secretSetup(pin) {
     const salt = String(Math.random()).slice(2);
     const next = { salt, pin: await hash(salt + pin), q, a: await hash(salt + a) };
     if (!await save("auth", JSON.stringify(next))) return $("ok").disabled = false;
-    auth = next; home();
+    auth = next; enter();
   };
 }
 
 function lock() {
   pinScreen("Введите пин-код", async code => {
     if (await hash(auth.salt + code) !== auth.pin) return "Неверный пин-код";
-    home();
+    enter();
   }, box => {
     box.innerHTML = `<button class="link">Забыл пин-код</button>`;
     box.firstChild.onclick = forgot;
@@ -151,7 +171,7 @@ function forgot() {
     <div class="err" id="err" aria-live="polite"></div>
     <button class="main" id="ok">Придумать новый пин-код</button>
     <button class="link" id="back">Назад</button>
-    <button class="link" id="reset" style="color:#ff7b7b">Не помню ответ: удалить все данные</button></div>`;
+    <button class="link" id="reset" style="color:var(--red)">Не помню ответ: удалить все данные</button></div>`;
   $("q").textContent = auth.q;
   $("back").onclick = lock;
   $("ok").onclick = async () => {
@@ -161,8 +181,8 @@ function forgot() {
   let sure = false;
   $("reset").onclick = async () => {
     if (!sure) { sure = true; return $("reset").textContent = "Нажмите ещё раз: всё удалится навсегда"; }
-    try { await store.clear(["auth", "card"]); } catch (e) { return toast("Не удалось удалить, проверь интернет"); }
-    auth = null; card = 0; createPin();
+    try { await store.clear(["auth", "card", "prefs"]); } catch (e) { return toast("Не удалось удалить, проверь интернет"); }
+    auth = null; card = 0; configured = false; prefs = { currency: "USD", theme: "graphite", monthStart: 1, tapHide: true }; applyTheme(); createPin();
   };
 }
 
@@ -185,16 +205,51 @@ const money = n => hidden ? "••••" : n.toLocaleString("ru-RU");
 
 function drawCard() {
   const [name, art, light] = D[card], f = light ? "#14181b" : "#fff";
-  $("card").innerHTML = `<svg viewBox="0 0 330 206" role="img" aria-label="Карта: ${name}"><clipPath id="fc"><rect width="330" height="206" rx="18"/></clipPath><g clip-path="url(#fc)">${art}<text x="22" y="32" style="font-size:13px;font-weight:500;fill:${f}">Основной счёт</text><text x="22" y="108" style="font-size:13px;font-weight:500;fill:${f}">Баланс</text><text x="22" y="140" style="font-size:28px;font-weight:700;fill:${f}">${money(0)} <tspan style="font-size:13px">${CURRENCY}</tspan></text></g></svg>`;
-  [...$("cdots").children].forEach((d, i) => {
-    d.setAttribute("aria-pressed", i === card);
-    d.firstChild.style.background = i === card ? "#fff" : "#4a5258";
-  });
+  $("card").innerHTML = `<svg viewBox="0 0 330 206" role="img" aria-label="Карта: ${name}"><clipPath id="fc"><rect width="330" height="206" rx="18"/></clipPath><g clip-path="url(#fc)">${art}<text x="22" y="32" style="font-size:13px;font-weight:500;fill:${f}">Основной счёт</text><text x="22" y="108" style="font-size:13px;font-weight:500;fill:${f}">Баланс</text><text x="22" y="140" style="font-size:28px;font-weight:700;fill:${f}">${money(0)} <tspan style="font-size:13px">${prefs.currency}</tspan></text></g></svg>`;
 }
+let dotsTimer;
 function setCard(n) {
   card = (n + D.length) % D.length;
   drawCard();
+  [...$("cdots").children].forEach((d, i) => d.className = i === card ? "on" : "");
+  $("cdots").classList.add("show");
+  clearTimeout(dotsTimer);
+  dotsTimer = setTimeout(() => $("cdots") && $("cdots").classList.remove("show"), 1500);
   save("card", String(card));
+}
+
+// ---------- настройки ----------
+function settings() {
+  const first = !configured;
+  const options = (list, current) => list.map(([v, n]) => `<option value="${v}"${v === current ? " selected" : ""}>${n}</option>`).join("");
+  $("app").innerHTML = `<div class="scroll">
+    <div class="center" style="font-size:17px;font-weight:700;margin-bottom:10px">Настройки</div>
+    <div class="row">${icon("currency-dollar")}<label for="cur">Валюта</label><select id="cur">${options(CURRENCIES.map(c => [c, c]), prefs.currency)}</select></div>
+    <div class="row">${icon("palette")}<label for="th">Тема</label><select id="th">${options(Object.entries(THEMES).map(([k, v]) => [k, v[0]]), prefs.theme)}</select></div>
+    <div class="row">${icon("calendar")}<label for="day">Начало месяца, число</label><input id="day" type="text" inputmode="numeric" maxlength="2"></div>
+    <button class="row" id="tap">${icon("eye-off")}<span class="grow">Скрывать суммы нажатием</span><b id="tapv"></b></button>
+    ${first ? "" : `<button class="row" id="newpin">${icon("password")}<span class="grow">Сменить пин-код</span>${icon("chevron-right")}</button>`}
+    <div class="note">Всё это можно изменить позже.</div>
+    <button class="main" id="done" style="margin-top:18px">${first ? "Продолжить" : "Готово"}</button></div>`;
+  const tapv = () => $("tapv").textContent = prefs.tapHide ? "Вкл" : "Выкл";
+  tapv();
+  $("day").value = prefs.monthStart;
+  $("cur").onchange = e => prefs.currency = e.target.value;
+  $("th").onchange = e => { prefs.theme = e.target.value; applyTheme(); };
+  $("day").oninput = e => {
+    let v = e.target.value.replace(/\D/g, "");
+    if (Number(v) > 28) v = "28";
+    if (v === "0") v = "";
+    e.target.value = v;
+    prefs.monthStart = Number(v) || 1;
+  };
+  $("tap").onclick = () => { prefs.tapHide = !prefs.tapHide; tapv(); };
+  if (!first) $("newpin").onclick = () => { save("prefs", JSON.stringify(prefs)); createPin(); };
+  $("done").onclick = async () => {
+    $("done").disabled = true;
+    if (!await save("prefs", JSON.stringify(prefs))) return $("done").disabled = false;
+    configured = true; home();
+  };
 }
 
 // ---------- главный экран ----------
@@ -204,33 +259,28 @@ function home() {
     <div style="display:flex;justify-content:space-between;align-items:center;font-size:15px;font-weight:500;margin-bottom:8px">
       <span>${month[0].toUpperCase() + month.slice(1)} ${new Date().getFullYear()}</span>
       <span style="display:flex;font-size:21px"><button id="eye" style="width:44px;height:36px" aria-label="Скрыть суммы"></button><button class="soon" style="width:36px;height:36px" aria-label="Напоминания">${icon("bell")}</button></span></div>
-    <div id="card"></div>
-    <div id="cdots" style="display:flex;justify-content:center"></div>
-    <div style="display:flex;justify-content:space-between;margin-top:8px;font-size:13px;font-weight:500">
-      <div>Доходы<div id="inc" style="font-size:19px;font-weight:700;color:#6fd39a"></div></div>
-      <div style="text-align:right">Расходы<div id="exp" style="font-size:19px;font-weight:700;color:#ff7b7b"></div></div></div>
+    <div class="cardbox"><div id="card"></div><div id="cdots" aria-hidden="true"></div></div>
+    <div style="display:flex;justify-content:space-between;margin-top:14px;font-size:13px;font-weight:500">
+      <div>Доходы<div id="inc" style="font-size:19px;font-weight:700;color:var(--gr)"></div></div>
+      <div style="text-align:right">Расходы<div id="exp" style="font-size:19px;font-weight:700;color:var(--red)"></div></div></div>
     <div style="display:grid;grid-template-columns:repeat(4,1fr);text-align:center;font-size:12px;font-weight:500;padding:18px 0 10px">
       ${[["arrows-exchange","Перевод"],["target","Цели"],["heart-handshake","Садака"],["dots","Ещё"]].map(([c,l]) => `<button class="soon"><div class="tile">${icon(c)}</div>${l}</button>`).join("")}</div>
-    <div class="center" style="padding:26px 0;border-top:1px solid #353c41;color:#aeb8bd;font-size:14px">Пока нет операций</div></div>
-    <nav><button aria-label="Главная">${icon("home")}</button><button class="soon" style="color:#aeb8bd" aria-label="История">${icon("history")}</button>
-      <button class="soon" aria-label="Добавить операцию" style="width:50px;border-radius:15px;background:#eef1f3;color:#14181b">${icon("plus")}</button>
-      <button class="soon" style="color:#aeb8bd" aria-label="Аналитика">${icon("chart-bar")}</button><button class="soon" style="color:#aeb8bd" aria-label="Настройки">${icon("user")}</button></nav>`;
+    <div class="center" style="padding:26px 0;border-top:1px solid var(--ln);color:var(--mu);font-size:14px">Пока нет операций</div></div>
+    <nav><button aria-label="Главная">${icon("home")}</button><button class="soon" style="color:var(--mu)" aria-label="История">${icon("history")}</button>
+      <button class="soon plus" aria-label="Добавить операцию"><span>${icon("plus")}</span></button>
+      <button class="soon" style="color:var(--mu)" aria-label="Аналитика">${icon("chart-bar")}</button><button id="profile" style="color:var(--mu)" aria-label="Настройки">${icon("user")}</button></nav>`;
 
-  D.forEach(([name], i) => {
-    const b = document.createElement("button");
-    b.setAttribute("aria-label", name);
-    b.style.cssText = "width:30px;height:30px;display:flex;align-items:center;justify-content:center";
-    b.innerHTML = `<span style="width:9px;height:9px;border-radius:50%"></span>`;
-    b.onclick = () => setCard(i);
-    $("cdots").appendChild(b);
-  });
+  D.forEach(() => $("cdots").appendChild(document.createElement("span")));
   const sums = () => {
     $("eye").innerHTML = icon(hidden ? "eye-off" : "eye");
     $("inc").textContent = hidden ? "••••" : "+" + money(0);
     $("exp").textContent = money(0);
     drawCard();
   };
-  $("eye").onclick = () => { hidden = !hidden; sums(); };
+  const toggle = () => { hidden = !hidden; sums(); };
+  $("eye").onclick = toggle;
+  $("profile").onclick = settings;
+  $("inc").onclick = $("exp").onclick = () => { if (prefs.tapHide) toggle(); };
   document.querySelectorAll(".soon").forEach(b => b.onclick = () => toast("Добавим на следующих шагах"));
 
   let x = null;
@@ -239,6 +289,7 @@ function home() {
     if (x === null) return;
     const dx = e.clientX - x; x = null;
     if (Math.abs(dx) > 40) setCard(card + (dx < 0 ? 1 : -1));
+    else if (Math.abs(dx) < 8 && prefs.tapHide) toggle();
   };
   $("card").onpointercancel = () => x = null;
   sums();
@@ -246,11 +297,13 @@ function home() {
 
 // ---------- запуск ----------
 async function start() {
-  $("app").innerHTML = `<div class="scroll center" style="padding-top:40%;color:#aeb8bd">Загрузка…</div>`;
+  $("app").innerHTML = `<div class="scroll center" style="padding-top:40%;color:var(--mu)">Загрузка…</div>`;
   try {
     const saved = await store.get("auth");
     auth = saved ? JSON.parse(saved) : null;
     card = (Number(await store.get("card")) || 0) % D.length;
+    const p = await store.get("prefs");
+    if (p) { Object.assign(prefs, JSON.parse(p)); configured = true; applyTheme(); }
   } catch (e) {
     $("app").innerHTML = `<div class="scroll center" style="padding-top:35%"><p>Не получилось загрузить данные. Проверь интернет.</p><button class="main" id="retry">Повторить</button></div>`;
     $("retry").onclick = start;
