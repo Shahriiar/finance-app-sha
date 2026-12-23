@@ -7,7 +7,7 @@
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3/dist/tabler-icons.min.css">
 <style>
-:root{--bg:#15181b;--tx:#f4f5f6;--field:#22272b;--ln:#353c41;--mu:#aeb8bd;--tile:rgba(255,255,255,.06);--gr:#6fd39a;--red:#ff7b7b}
+:root{--bg:#15181b;--tx:#f4f5f6;--field:#22272b;--ln:#353c41;--mu:#aeb8bd;--tile:rgba(255,255,255,.06);--gr:#6fd39a;--red:#ff7b7b;--yellow:#f0c24b}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--tx);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
 button{font:inherit;color:inherit;background:transparent;border:0;padding:0;cursor:pointer}
@@ -30,12 +30,13 @@ select,input{font:inherit;width:100%;height:44px;padding:0 12px;margin:6px 0 12p
 #track{position:relative}
 .cur{position:relative}
 .cardbox{position:relative;width:100%;max-width:440px}
-.total{position:absolute;top:5.5%;right:4%;padding:5px 11px;border-radius:11px;background:rgba(0,0,0,.55);color:#fff;font-size:13px;font-weight:700}
+.total{position:absolute;bottom:6%;right:4%;padding:5px 11px;border-radius:11px;background:rgba(0,0,0,.55);color:#fff;font-size:13px;font-weight:700}
 .design{text-align:center;font-size:12px;padding:5px;border-radius:16px;border:2px solid transparent}
 .design span{display:block;margin-top:6px}
 .design[aria-pressed="true"]{border-color:var(--tx)}
 .tile{width:52px;height:52px;margin:0 auto 6px;border-radius:14px;background:var(--tile);border:1px solid var(--ln);display:flex;align-items:center;justify-content:center;font-size:23px}
 nav{display:flex;width:100%;align-items:center;padding:6px 0 calc(8px + env(safe-area-inset-bottom));font-size:24px;background:var(--bg);border-top:1px solid var(--ln)}
+nav button:not([aria-current]):not(.plus){color:var(--mu)}
 nav button{flex:1;height:54px;display:flex;align-items:center;justify-content:center}
 nav .plus span{width:52px;height:52px;border-radius:16px;background:var(--tx);color:var(--bg);display:flex;align-items:center;justify-content:center}
 .box{background:var(--tile);border:1px solid var(--ln);border-radius:16px;padding:12px 14px;margin-bottom:8px}
@@ -46,8 +47,7 @@ nav .plus span{width:52px;height:52px;border-radius:16px;background:var(--tx);co
 .op .acts{position:absolute;right:0;top:0;bottom:0;width:160px;display:flex;visibility:hidden}
 .op.open .acts{visibility:visible}
 .op .acts button{flex:1;font-size:11px;background:var(--field);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
-button{transition:scale .15s ease,opacity .15s ease}
-button:active:not(.front){scale:.94;opacity:.75}
+.main:active,.btn:active,.keys button:active,.pad button:active,nav button:active,button:active>.tile{opacity:.6}
 .sheet{flex:1;min-height:0;display:flex;flex-direction:column}
 .sheet .scroll{padding-top:6px;padding-bottom:4px}
 .sheet .bar,.sheet .bottom{width:100%;max-width:560px;margin:0 auto;padding:0 18px}
@@ -79,6 +79,14 @@ select.wide{display:block;width:100%;height:44px;margin:6px 0 12px}
 .icons{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-bottom:12px}
 .icons button{height:48px;border-radius:13px;font-size:23px;background:var(--tile);border:1px solid var(--ln)}
 .icons button[aria-pressed="true"]{background:var(--tx);color:var(--bg)}
+html,body{overscroll-behavior:none}
+.scroll{overscroll-behavior:contain}
+.seg{display:flex;position:relative;background:var(--field);border-radius:14px;padding:4px;touch-action:pan-y;user-select:none}
+.seg .pill{position:absolute;top:4px;bottom:4px;left:4px;width:calc((100% - 8px) / var(--n));border-radius:11px;background:var(--bg);transition:transform .28s cubic-bezier(.32,.72,0,1)}
+.seg button{position:relative;flex:1;height:40px;font-weight:700}
+.party{position:fixed;inset:0;z-index:8;display:flex;align-items:center;justify-content:center;padding:22px;overflow:hidden;background:rgba(0,0,0,.45);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
+.party>div{position:relative;z-index:1;max-width:400px;max-height:100%;overflow-y:auto;text-align:center;background:var(--bg);color:var(--tx);border:1px solid var(--ln);border-radius:24px;padding:24px 20px}
+.party>i{position:absolute;top:-14px;border-radius:2px}
 #toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:var(--field);border:1px solid var(--ln);padding:10px 16px;border-radius:12px;font-size:13px;white-space:nowrap;display:none}
 .row{display:flex;align-items:center;gap:10px;min-height:54px;border-bottom:1px solid var(--ln);font-size:14px;font-weight:500;width:100%;text-align:left}
 .row i{font-size:20px}.row label,.row .grow{flex:1}.row select,.row input{width:150px;margin:0;height:38px}
@@ -94,9 +102,9 @@ const APP_NAME = "ANZO"; // название меняется только зд�
 const logo = w => `<svg viewBox="102 327 820 370" width="${w}" role="img" aria-label="${APP_NAME}" style="display:inline-block;vertical-align:middle"><g fill="currentColor"><path d="M739.755 629.739V398.805C739.755 352.268 769.945 329 830.327 329C889.874 329 919.648 352.102 919.648 398.305V629.238C919.648 650.088 911.308 666.184 894.628 677.527C878.115 688.702 856.514 694.29 829.826 694.29C769.779 694.29 739.755 672.773 739.755 629.739ZM842.586 633.492V389.048C842.586 381.875 838.333 378.289 829.826 378.289C820.986 378.289 816.566 381.875 816.566 389.048V633.492C816.566 640.664 820.986 644.25 829.826 644.25C838.333 644.25 842.586 640.664 842.586 633.492Z"/><path d="M726.494 691.038H548.603V645.501L635.422 379.04H553.857V332.253H720.49V379.54L634.171 645.001H726.494V691.038Z"/><path d="M535.092 691.038H454.028L400.485 499.886V691.038H334.683V332.253H424.254L469.29 495.883V332.253H535.092V691.038Z"/><path d="M321.923 691.038H243.861L230.601 594.711H195.323L182.062 691.038H104L163.047 332.253H262.876L321.923 691.038ZM224.095 544.922L212.836 437.837L202.078 544.922H224.095Z"/></g></svg>`;
 const CURRENCIES = ["USD", "AED", "RUB", "KGS", "EUR"];
 const THEMES = {
-  graphite: ["Графит", {bg:"#15181b",tx:"#f4f5f6",field:"#22272b",ln:"#353c41",mu:"#aeb8bd",tile:"rgba(255,255,255,.06)",gr:"#6fd39a",red:"#ff7b7b"}],
-  light: ["Светлая", {bg:"#f2f3f4",tx:"#14181b",field:"#ffffff",ln:"#c9ced2",mu:"#4f5a61",tile:"#ffffff",gr:"#146c43",red:"#b3261e"}],
-  sand: ["Песок", {bg:"#bfa47a",tx:"#231b0f",field:"#cdb58d",ln:"#8d744d",mu:"#3f3320",tile:"#cdb58d",gr:"#0d4a2a",red:"#8a100c"}]
+  graphite: ["Графит", {bg:"#15181b",tx:"#f4f5f6",field:"#22272b",ln:"#353c41",mu:"#aeb8bd",tile:"rgba(255,255,255,.06)",gr:"#6fd39a",red:"#ff7b7b",yellow:"#f0c24b"}],
+  light: ["Светлая", {bg:"#f2f3f4",tx:"#14181b",field:"#ffffff",ln:"#c9ced2",mu:"#4f5a61",tile:"#ffffff",gr:"#146c43",red:"#b3261e",yellow:"#8a5a00"}],
+  sand: ["Песок", {bg:"#bfa47a",tx:"#231b0f",field:"#cdb58d",ln:"#8d744d",mu:"#3f3320",tile:"#cdb58d",gr:"#0d4a2a",red:"#8a100c",yellow:"#5c3d00"}]
 };
 let prefs = { currency: "USD", theme: "graphite", monthStart: 1, tapHide: true };
 
@@ -137,7 +145,7 @@ const save = (k, v) => store.set(k, v).then(() => true, () => { toast("Не уд
 // ---------- пин-код ----------
 let auth = null, card = 0, hidden = false, configured = false;
 let unlocked = false;
-const enter = () => { unlocked = true; go("zoom", configured ? home : settings); };
+const enter = () => { unlocked = true; go("fade", configured ? home : settings); };
 function addBack(fn) {
   const b = document.createElement("button");
   b.className = "back corner"; b.innerHTML = icon("chevron-left"); b.setAttribute("aria-label", "Назад"); b.onclick = fn;
@@ -259,7 +267,7 @@ const D=[['Горы и конь',mount],['Караван',caravan],['Парус�
 
 function cardSvg(k) {
   const [name, art, light] = D[k], f = light ? "#14181b" : "#fff";
-  return `<svg viewBox="0 0 330 206" role="img" aria-label="Карта: ${name}"><clipPath id="fc${k}"><rect width="330" height="206" rx="18"/></clipPath><g clip-path="url(#fc${k})">${art}<text x="22" y="32" style="font-size:13px;font-weight:500;fill:${f}">${esc(current().name)}</text><text x="22" y="108" style="font-size:13px;font-weight:500;fill:${f}">Баланс</text><text x="22" y="140" style="font-size:${shown(balance(current().id)).length > 11 ? 22 : 28}px;font-weight:700;fill:${f}">${shown(balance(current().id))} <tspan style="font-size:13px">${prefs.currency}</tspan></text></g></svg>`;
+  return `<svg viewBox="0 0 330 206" role="img" aria-label="Карта: ${name}"><clipPath id="fc${k}"><rect width="330" height="206" rx="18"/></clipPath><g clip-path="url(#fc${k})">${art}<text x="165" y="32" text-anchor="middle" style="font-size:15px;font-weight:700;fill:${f}">${esc(current().name)}</text><text x="22" y="108" style="font-size:13px;font-weight:500;fill:${f}">Баланс</text><text x="22" y="140" style="font-size:${shown(balance(current().id)).length > 11 ? 22 : 28}px;font-weight:700;fill:${f}">${shown(balance(current().id))} <tspan style="font-size:13px">${prefs.currency}</tspan></text></g></svg>`;
 }
 function drawCard() {
   $("card").innerHTML = `<div id="track"><div class="cur">${cardSvg(card)}<div class="total">Всего ${shown(total())} ${prefs.currency}</div></div></div>`;
@@ -322,12 +330,13 @@ const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2
 // ---------- анимации переходов ----------
 const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const FRAMES = {
-  push: [{ transform: "translateX(60px)", opacity: 0 }, { transform: "none", opacity: 1 }],
-  pop: [{ transform: "translateX(-60px)", opacity: 0 }, { transform: "none", opacity: 1 }],
+  push: [{ transform: "translateX(28px)", opacity: 0 }, { transform: "none", opacity: 1 }],
+  pop: [{ transform: "translateX(-28px)", opacity: 0 }, { transform: "none", opacity: 1 }],
   up: [{ transform: "translateY(100%)" }, { transform: "none" }],
-  zoom: [{ transform: "scale(.94)", opacity: 0 }, { transform: "none", opacity: 1 }]
+  fade: [{ opacity: .3 }, { opacity: 1 }]
 };
-const animate = (kind, ms = 380) => !still && $("app").animate(FRAMES[kind], { duration: ms, easing: "cubic-bezier(.32,.72,0,1)" });
+// двигается только содержимое, нижняя панель стоит на месте
+const animate = (kind, ms = 280) => !still && (kind === "up" ? $("app") : $("app").querySelector(".scroll") || $("app")).animate(FRAMES[kind], { duration: kind === "up" ? 360 : ms, easing: "cubic-bezier(.32,.72,0,1)" });
 function go(kind, render) { render(); animate(kind); }
 let closing = false;
 async function closeSheet() {
@@ -337,7 +346,7 @@ async function closeSheet() {
   if (out) await out.finished;
   returnTo();
   if (out) out.cancel();
-  animate("zoom", 260);
+  animate("fade", 220);
   closing = false;
 }
 
@@ -384,7 +393,7 @@ function addScreen(op) {
     <div class="bar"><button id="x" class="back" aria-label="Назад">${icon("chevron-left")}</button>
       <span>${op ? "Изменить операцию" : "Новая операция"}</span><span style="width:52px"></span></div>
     <div class="scroll">
-      <div id="types" style="display:flex;gap:4px;background:var(--field);border-radius:14px;padding:4px"></div>
+      <div id="types"></div>
       <div class="center" style="padding:8px 0 4px;word-break:break-all"><span id="am" style="font-size:40px;font-weight:700;display:inline-block"></span> <span style="font-size:15px">${prefs.currency}</span></div>
       <div style="display:flex;justify-content:space-between;font-size:13px"><span>Категория</span><button id="ed" style="color:var(--mu)"></button></div>
       <div id="cats"></div>
@@ -408,14 +417,10 @@ function addScreen(op) {
   sheet.addEventListener("focusout", () => setTimeout(() => { if (!typing()) sheet.classList.remove("typing"); }, 150));
   const amount = () => { $("am").textContent = expr || "0"; $("am").classList.toggle("blink", !expr); $("am").style.color = type === "i" ? "var(--gr)" : "var(--tx)"; };
   const types = () => {
-    $("types").innerHTML = "";
-    [["e","Расход"],["i","Доход"]].forEach(([k, n]) => {
-      const b = document.createElement("button");
-      b.textContent = n;
-      b.style.cssText = `flex:1;height:40px;border-radius:11px;font-weight:700;background:${k === type ? "var(--bg)" : "transparent"}`;
-      b.onclick = () => { if (type === k) return; type = k; cat = null; expr = ""; types(); cats(); amount(); };
-      $("types").appendChild(b);
+    const step = segmented($("types"), [["e","Расход"],["i","Доход"]], type, (k, dir) => {
+      type = k; cat = null; expr = ""; cats(); amount(); slideIn($("cats"), dir); slideIn($("am"), dir);
     });
+    swipeable($("sheet").querySelector(".scroll"), step);
   };
   function newCategory() {
     let chosen = ICONS[0];
@@ -455,6 +460,8 @@ function addScreen(op) {
     return b;
   };
   const cats = () => {
+    const left = $("cats").scrollLeft;
+    requestAnimationFrame(() => $("cats") && ($("cats").scrollLeft = left));
     $("cats").innerHTML = "";
     db.cats[type].forEach(([ic, name], i) => {
       const b = tile(ic, name, cat === name && !edit, async () => {
@@ -609,8 +616,8 @@ function history(tab) {
     <div style="display:flex;align-items:center;justify-content:space-between">
       <button id="prev" class="arrow" aria-label="Предыдущий месяц">${icon("chevron-left")}</button><b id="month"></b>
       <button id="next" class="arrow" aria-label="Следующий месяц">${icon("chevron-right")}</button></div>
-    <div id="tabs" style="display:flex;gap:4px;background:var(--field);border-radius:14px;padding:4px;margin-top:6px"></div>
-    <div id="body" style="margin-top:12px"></div></div>${navBar(tab)}`;
+    <div style="margin-top:6px"><div id="tabs"></div></div>
+    <div id="body" style="margin-top:12px;min-height:60%"></div></div>${navBar(tab)}`;
   const draw = () => {
     const [a, b] = period(monthShift), first = new Date(a + "T00:00");
     const name = first.toLocaleDateString("ru-RU", { month: "long" });
@@ -618,14 +625,6 @@ function history(tab) {
     const short = d => d.split("-").reverse().slice(0, 2).join(".");
     $("month").textContent = name[0].toUpperCase() + name.slice(1) + " " + first.getFullYear() + (Number(prefs.monthStart) > 1 ? ` (${short(a)} - ${short(iso(last))})` : "");
     $("next").disabled = monthShift >= 0; $("next").style.opacity = monthShift >= 0 ? .3 : 1;
-    $("tabs").innerHTML = "";
-    [["list","История"],["stats","Аналитика"]].forEach(([k, n]) => {
-      const t = document.createElement("button");
-      t.textContent = n; t.setAttribute("aria-pressed", k === tab);
-      t.style.cssText = `flex:1;height:40px;border-radius:11px;font-weight:700;background:${k === tab ? "var(--bg)" : "transparent"}`;
-      t.onclick = () => go("zoom", () => history(k));
-      $("tabs").appendChild(t);
-    });
     tab === "list" ? list() : stats();
   };
   function list() {
@@ -657,17 +656,19 @@ function history(tab) {
     $("body").innerHTML = `<div style="display:flex;justify-content:space-between;font-size:13px">
         <div>Доходы<div style="font-size:20px;font-weight:700;color:var(--gr)">+${money(sum("i"))}</div></div>
         <div style="text-align:right">Расходы<div style="font-size:20px;font-weight:700;color:var(--red)">${money(all)}</div></div></div>
-      <div style="font-size:13px;margin:14px 0 6px">Куда ушли деньги, ${prefs.currency}. Нажми на категорию, чтобы задать лимит на месяц.</div><div id="bars"></div>`;
+      <div style="font-size:13px;margin:14px 0 6px">Куда ушли деньги, ${prefs.currency}. Проценты показывают, сколько лимита уже потрачено.</div><div id="bars"></div>`;
     names.forEach(c => {
-      const v = spent[c] || 0, limit = limits[c], over = limit && v > limit;
+      const v = spent[c] || 0, limit = limits[c], used = limit ? Math.floor(v / limit * 100) : 0;
+      const color = !limit ? "var(--tx)" : used >= 90 ? "var(--red)" : used >= 50 ? "var(--yellow)" : "var(--gr)";
+      const width = limit ? Math.min(used, 100) : all ? v / all * 100 : 0;
       const box = document.createElement("div"), head = document.createElement("button");
       box.className = "box";
       head.style.cssText = "display:block;width:100%;text-align:left";
       head.setAttribute("aria-expanded", openCat === c);
-      head.innerHTML = `<span style="display:flex;justify-content:space-between;gap:8px"><span>${esc(c)}</span><b>${money(v)}${all ? " · " + Math.round(v / all * 100) + "%" : ""}</b></span>
-        <span style="display:block;height:8px;border-radius:4px;background:var(--field);margin-top:7px"><span style="display:block;height:8px;border-radius:4px;width:${all ? v / all * 100 : 0}%;background:${over ? "var(--red)" : "var(--tx)"}"></span></span>
-        ${limit ? `<span style="display:block;font-size:12px;margin-top:5px;color:${over ? "var(--red)" : "var(--mu)"}">${over ? icon("alert-triangle") + ` Лимит ${money(limit)} превышен на ${money(v - limit)}` : `Лимит ${money(limit)}, осталось ${money(limit - v)}`}</span>` : ""}`;
-      head.onclick = () => { openCat = openCat === c ? null : c; stats(); };
+      head.innerHTML = `<span style="display:flex;justify-content:space-between;align-items:center;gap:8px"><span>${esc(c)}</span>${limit ? `<b style="font-size:20px;color:${color}">${used}%</b>` : `<b>${money(v)}</b>`}</span>
+        <span style="display:block;height:8px;border-radius:4px;background:var(--field);margin-top:7px"><span style="display:block;height:8px;border-radius:4px;width:${width}%;background:${color}"></span></span>
+        <span style="display:block;font-size:12px;margin-top:5px;color:var(--mu)">${limit ? `Потрачено ${money(v)} из ${money(limit)}${v > limit ? `, превышено на ${money(v - limit)}` : ""}` : `${all ? Math.round(v / all * 100) : 0}% всех расходов · нажми, чтобы задать лимит`}</span>`;
+      head.onclick = () => { openCat = openCat === c ? null : c; keepScroll($("app").querySelector(".scroll"), stats); };
       box.appendChild(head);
       if (openCat === c) {
         box.insertAdjacentHTML("beforeend", `<input id="lim" inputmode="decimal" autocomplete="off" aria-label="Лимит" placeholder="Лимит в месяц (пусто - без лимита)"><button class="main" id="lok">Сохранить лимит</button>`);
@@ -682,6 +683,10 @@ function history(tab) {
       $("bars").appendChild(box);
     });
   }
+  const step = segmented($("tabs"), [["list","История"],["stats","Аналитика"]], tab, (k, dir) => {
+    tab = k; draw(); slideIn($("body"), dir); setNav(k);
+  });
+  swipeable($("app").querySelector(".scroll"), step);
   $("back").onclick = () => go("pop", home);
   $("prev").onclick = () => { monthShift--; draw(); };
   $("next").onclick = () => { if (monthShift < 0) { monthShift++; draw(); } };
@@ -693,18 +698,10 @@ function history(tab) {
 function plans(tab) {
   let openId = null, form = false;
   $("app").innerHTML = `<div class="scroll">
-    <div class="head"><button class="back" id="back" aria-label="Назад">${icon("chevron-left")}</button><span>Долги, цели и садака</span><span style="width:52px"></span></div>
-    <div id="tabs" style="display:flex;gap:4px;background:var(--field);border-radius:14px;padding:4px"></div>
-    <div id="body" style="margin-top:12px"></div></div>${navBar("none")}`;
+    <div class="head"><button class="back" id="back" aria-label="Назад">${icon("chevron-left")}</button><span>${{ debts: "Долги", goals: "Цели", sadaka: "Садака и закят" }[tab]}</span><span style="width:52px"></span></div>
+    <div id="body" style="margin-top:8px"></div></div>${navBar("none")}`;
   $("back").onclick = () => go("pop", home);
   wire();
-  [["debts","Долги"],["goals","Цели"],["sadaka","Садака"]].forEach(([k, n]) => {
-    const t = document.createElement("button");
-    t.textContent = n; t.setAttribute("aria-pressed", k === tab);
-    t.style.cssText = `flex:1;height:40px;border-radius:11px;font-weight:700;background:${k === tab ? "var(--bg)" : "transparent"}`;
-    t.onclick = () => go("zoom", () => plans(k));
-    $("tabs").appendChild(t);
-  });
   const dmy = d => d.split("-").reverse().join(".");
   const field = (id, label, extra) => `<label for="${id}" style="font-size:13px">${label}</label><input id="${id}" autocomplete="off" ${extra}>`;
   const numberField = (id, label) => field(id, label, `inputmode="decimal" data-k="sum"`);
@@ -811,28 +808,32 @@ function plans(tab) {
     const path = [-3,-2,-1,0,1,2].map(n => {
       const ok = data.target > 0 && (data.paid[key(n)] || 0) >= data.target;
       const month = new Date(period(n)[0] + "T00:00").toLocaleDateString("ru-RU", { month: "short" }).replace(".", "");
-      return `<div class="center" style="font-size:11px"><div style="width:36px;height:36px;margin:0 auto 4px;border-radius:50%;display:flex;align-items:center;justify-content:center;border:${n ? 1 : 2}px solid ${ok ? "var(--gr)" : "var(--mu)"};color:${ok ? "var(--gr)" : "var(--mu)"}">${icon(ok ? "check" : "point")}</div>${month}</div>`;
+      return `<span class="center" style="font-size:11px"><span style="width:36px;height:36px;margin:0 auto 4px;border-radius:50%;display:flex;align-items:center;justify-content:center;border:${n ? 1 : 2}px solid ${ok ? "var(--gr)" : "var(--mu)"};color:${ok ? "var(--gr)" : "var(--mu)"}">${icon(ok ? "check" : "point")}</span>${month}</span>`;
     }).join("");
-    const way = block(`<b>Мой путь садаки</b>
-      <div style="font-size:12px;color:var(--mu)">${data.target ? "Цель в месяц: " + money(data.target) + " " + prefs.currency : "Задайте, сколько хотите жертвовать в месяц"}</div>
-      <div style="display:flex;justify-content:space-between;margin:12px 0 6px">${path}</div>
-      ${data.target ? `<div style="font-size:12px">${done ? "Цель этого месяца выполнена" : "Путь этого месяца пройден на " + p + "%"}</div>${bar(p, "var(--gr)")}${numberField("sv", "Отдал садаку")}` : ""}`);
-    if (data.target) button(way, "Отметить", async () => {
-      const v = cents($("sv").value || "0");
-      if (!(v > 0)) return error("Введите сумму");
-      if (await change(s => s.paid[key(0)] = (s.paid[key(0)] || 0) + v)) draw();
-    }, true);
-    way.insertAdjacentHTML("beforeend", `<div style="margin-top:10px">${numberField("st", data.target ? "Изменить цель в месяц" : "Цель в месяц, " + prefs.currency)}</div>`);
-    button(way, "Сохранить цель", async () => {
-      const v = cents($("st").value || "0");
-      if (!(v > 0)) return error("Введите сумму");
-      if (await change(s => s.target = v)) draw();
-    });
+    const [, way] = card({ id: "way" }, `<b>Мой путь садаки</b>
+      <span style="display:flex;justify-content:space-between;margin:12px 0 4px">${path}</span>
+      ${data.target ? `${bar(p, "var(--gr)")}<span style="display:block;font-size:12px">${done ? "Цель этого месяца выполнена" : "Путь этого месяца пройден на " + p + "%"}</span>` : ""}
+      <span style="display:block;font-size:12px;color:var(--mu);margin-top:4px">${data.target ? "Нажми, чтобы отметить садака" : "Нажми, чтобы поставить цель на месяц"}</span>`);
+    if (way && data.target) {
+      way.innerHTML = numberField("sv", "Отдал садака");
+      button(way, "Отметить", async () => {
+        const v = cents($("sv").value || "0");
+        if (!(v > 0)) return error("Введите сумму");
+        if (await change(x => x.paid[key(0)] = (x.paid[key(0)] || 0) + v)) { openId = null; draw(); celebrate(); }
+      }, true);
+    } else if (way) {
+      way.innerHTML = numberField("st", "Цель в месяц, " + prefs.currency) + `<div style="font-size:12px;color:var(--mu);margin-bottom:8px">Потом цель меняется в настройках.</div>`;
+      button(way, "Сохранить цель", async () => {
+        const v = cents($("st").value || "0");
+        if (!(v > 0)) return error("Введите сумму");
+        if (await change(x => x.target = v)) draw();
+      }, true);
+    }
 
     const due = db.zakatDate && db.zakatDate <= today();
-    const z = block(`<b>Закят</b>${due ? `<div style="font-size:12px;color:var(--red)">${icon("bell")} Пора рассчитать закят</div>` : ""}
-      <div style="margin-top:8px">${numberField("zs", "Накопления, " + prefs.currency)}${numberField("zn", "Нисаб сегодня (цена 85 г золота)")}</div>
-      <div id="zres" style="font-weight:700;margin-bottom:8px" aria-live="polite"></div>`);
+    const [, z] = card({ id: "zakat" }, `<b>Закят</b><span style="display:block;font-size:12px;margin-top:4px;color:${due ? "var(--red)" : "var(--mu)"}">${due ? icon("bell") + " Пора рассчитать закят" : "Нажми, чтобы посчитать"}</span>`);
+    if (!z) return;
+    z.innerHTML = numberField("zs", "Накопления, " + prefs.currency) + numberField("zn", "Нисаб сегодня (цена 85 г золота)") + `<div id="zres" style="font-weight:700;margin-bottom:8px" aria-live="polite"></div>`;
     button(z, "Посчитать", () => {
       const have = cents($("zs").value || "0"), nisab = cents($("zn").value || "0");
       if (!(have > 0) || !(nisab > 0)) return error("Введите накопления и нисаб");
@@ -844,12 +845,151 @@ function plans(tab) {
   }
 
   function draw() {
-    $("body").innerHTML = "";
-    ({ debts, goals, sadaka })[tab]();
-    filters();
+    keepScroll($("app").querySelector(".scroll"), () => {
+      $("body").innerHTML = "";
+      ({ debts, goals, sadaka })[tab]();
+      filters();
+    });
   }
   returnTo = () => plans(tab);
   draw();
+}
+
+// ---------- переключатель с плавным скольжением и свайпом ----------
+const slideIn = (el, dir) => !still && el.animate([{ transform: `translateX(${dir * 36}px)`, opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 280, easing: "cubic-bezier(.32,.72,0,1)" });
+function segmented(box, items, value, pick) {
+  let index = items.findIndex(x => x[0] === value), startX = null, swiped = false;
+  box.className = "seg";
+  box.style.setProperty("--n", items.length);
+  box.innerHTML = `<i class="pill"></i>` + items.map(x => `<button type="button">${x[1]}</button>`).join("");
+  const pill = box.firstChild, buttons = [...box.querySelectorAll("button")];
+  const paint = () => { pill.style.transform = `translateX(${index * 100}%)`; buttons.forEach((b, i) => b.setAttribute("aria-pressed", i === index)); };
+  const set = next => {
+    if (next < 0 || next >= items.length || next === index) return;
+    const dir = next > index ? 1 : -1;
+    index = next; paint(); pick(items[index][0], dir);
+  };
+  buttons.forEach((b, i) => b.onclick = () => { if (!swiped) set(i); swiped = false; });
+  box.onpointerdown = e => { startX = e.clientX; swiped = false; };
+  box.onpointerup = e => { if (startX !== null && Math.abs(e.clientX - startX) > 30) { swiped = true; set(index + (e.clientX > startX ? 1 : -1)); } startX = null; };
+  paint();
+  return step => set(index + step);
+}
+// свайп по свободному месту экрана (не по операциям и полям)
+function swipeable(area, onStep) {
+  area.style.touchAction = "pan-y";
+  let x = null, y = 0;
+  area.onpointerdown = e => { x = e.target.closest(".op,input,select,#cats,.seg") ? null : e.clientX; y = e.clientY; };
+  area.onpointerup = e => {
+    if (x === null) return;
+    const dx = e.clientX - x; x = null;
+    if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(e.clientY - y) * 1.5) onStep(dx < 0 ? 1 : -1);
+  };
+  area.onpointercancel = () => x = null;
+}
+const keepScroll = (el, render) => { const top = el.scrollTop; render(); el.scrollTop = top; };
+
+// ---------- пересчёт валют ----------
+async function getRates() {
+  const stop = new AbortController(), timer = setTimeout(() => stop.abort(), 10000);
+  try {
+    const data = await (await fetch("https://open.er-api.com/v6/latest/USD", { signal: stop.signal })).json();
+    if (data.result !== "success") throw new Error("rates");
+    return { rates: data.rates, date: new Date(data.time_last_update_unix * 1000).toLocaleDateString("ru-RU") };
+  } finally { clearTimeout(timer); }
+}
+const hasMoney = () => db.ops.length || db.acc.some(a => a.open) || (db.debts || []).length || (db.goals || []).length || Object.keys(db.limits || {}).length || (db.sadaka && db.sadaka.target);
+// помним исходную сумму, чтобы при возврате на прежнюю валюту не копилась ошибка округления
+function convertAll(rates, from, to) {
+  db.orig = db.orig || {};
+  const one = (key, obj, prop) => {
+    const v = obj[prop];
+    if (!v) return;
+    let o = db.orig[key];
+    if (!o || o[2] !== v) o = [from, v];
+    const next = o[0] === to ? o[1] : Math.max(1, Math.round(o[1] * rates[to] / rates[o[0]]));
+    db.orig[key] = [o[0], o[1], next];
+    obj[prop] = next;
+  };
+  db.acc.forEach(a => one("a:" + a.id, a, "open"));
+  db.ops.forEach(o => one("o:" + o.id, o, "sum"));
+  Object.keys(db.limits || {}).forEach(k => one("l:" + k, db.limits, k));
+  (db.debts || []).forEach(d => { one("d:" + d.id, d, "sum"); one("b:" + d.id, d, "back"); });
+  (db.goals || []).forEach(g => { one("n:" + g.id, g, "need"); one("h:" + g.id, g, "have"); });
+  if (db.sadaka) { one("s", db.sadaka, "target"); Object.keys(db.sadaka.paid).forEach(k => one("p:" + k, db.sadaka.paid, k)); }
+}
+function ask(html, yes) {
+  return new Promise(done => {
+    const win = document.createElement("div");
+    win.className = "modal";
+    win.innerHTML = `<div role="dialog"><div style="margin-bottom:14px">${html}</div><button class="main" id="yes">${yes}</button><button class="link" id="no">Отмена</button></div>`;
+    document.body.appendChild(win);
+    const close = answer => { win.remove(); done(answer); };
+    win.querySelector("#yes").onclick = () => close(true);
+    win.querySelector("#no").onclick = () => close(false);
+    win.onclick = e => { if (e.target === win) close(false); };
+  });
+}
+async function changeCurrency(select) {
+  const from = prefs.currency, to = select.value, back = () => select.value = from;
+  if (hasMoney()) {
+    let data;
+    select.disabled = true;
+    try { data = await getRates(); } catch (e) { data = null; }
+    select.disabled = false;
+    if (!data || !data.rates[from] || !data.rates[to]) { back(); return toast("Не удалось получить курс, проверь интернет"); }
+    const one = (data.rates[to] / data.rates[from]).toLocaleString("ru-RU", { maximumFractionDigits: 4 });
+    if (!await ask(`<b>Пересчитать все суммы в ${to}?</b><p>1 ${from} = ${one} ${to}<br><span style="font-size:13px;color:var(--mu)">Курс на ${data.date}. <a href="https://www.exchangerate-api.com" target="_blank" style="color:inherit">Rates By Exchange Rate API</a></span></p>`, "Пересчитать")) return back();
+    if (!await commit(() => { convertAll(data.rates, from, to); db.cur = to; })) return back();
+  } else if (!await commit(() => db.cur = to)) return back();
+  prefs.currency = to;
+  if (configured) save("prefs", JSON.stringify(prefs));
+}
+
+// ---------- корзина ----------
+function trash() {
+  $("app").innerHTML = `<div class="scroll">
+    <div class="head"><button class="back" id="back" aria-label="Назад">${icon("chevron-left")}</button><span>Корзина</span><span style="width:52px"></span></div>
+    <div id="body"></div></div>`;
+  $("back").onclick = () => go("pop", settings);
+  const draw = () => {
+    const list = db.ops.filter(o => o.del).sort((a, b) => b.del - a.del);
+    $("body").innerHTML = list.length ? "" : `<div class="center" style="padding:40px 0;color:var(--mu)">Корзина пустая</div>`;
+    list.forEach(o => {
+      const box = document.createElement("div"), days = Math.max(1, Math.ceil((o.del + 21 * 864e5 - Date.now()) / 864e5));
+      box.className = "box";
+      box.innerHTML = `<div style="display:flex;justify-content:space-between;gap:8px"><span>${esc(o.cat)}</span><b>${money(o.sum)} ${prefs.currency}</b></div>
+        <div style="font-size:12px;color:var(--mu);margin:4px 0 10px">${o.date.split("-").reverse().join(".")} · ${esc(accName(o.acc))} · осталось дней: ${days}</div>
+        <div style="display:flex;gap:8px"><button class="btn">Восстановить</button><button class="btn" style="color:var(--red)">Удалить навсегда</button></div>`;
+      const [restore, erase] = box.querySelectorAll("button");
+      restore.onclick = async () => { if (await commit(() => delete db.ops.find(x => x.id === o.id).del)) { draw(); toast("Восстановлено"); } };
+      let sure = false;
+      erase.onclick = async () => {
+        if (!sure) { sure = true; return erase.textContent = "Точно удалить?"; }
+        if (await commit(() => db.ops = db.ops.filter(x => x.id !== o.id))) draw();
+      };
+      $("body").appendChild(box);
+    });
+  };
+  draw();
+}
+
+// ---------- праздник после садака ----------
+function celebrate() {
+  const win = document.createElement("div");
+  win.className = "party";
+  win.innerHTML = `<div role="dialog" aria-label="Садака отмечена">
+    <p lang="ar" dir="rtl" style="font-size:22px;line-height:2;margin:0 0 14px">مَا نَقَصَتْ صَدَقَةٌ مِنْ مَالٍ، وَمَا زَادَ اللهُ عَبْدًا بِعَفْوٍ إِلَّا عِزًّا، وَمَا تَوَاضَعَ أَحَدٌ لِلهِ إِلَّا رَفَعَهُ اللهُ</p>
+    <p style="font-size:15px;line-height:1.55;margin:0">Милостыня (садака) ничуть не уменьшает богатства. Аллах не добавит (Своему) рабу, прощающему других, ничего, кроме славы, а любого, кто проявляет смирение ради Аллаха, Аллах непременно возвышает.</p></div>`;
+  if (!still) for (let i = 0; i < 44; i++) {
+    const s = document.createElement("i"), size = 5 + Math.random() * 6;
+    s.style.cssText = `left:${Math.random() * 100}%;width:${size}px;height:${size}px;background:${["#6fd39a","#f4f5f6","#8fc7d6","#e8896a"][i % 4]}`;
+    win.appendChild(s);
+    s.animate([{ transform: "translateY(0) rotate(0)", opacity: 1 }, { transform: `translate(${Math.random() * 60 - 30}px, 105vh) rotate(${Math.random() * 540}deg)`, opacity: .3 }],
+      { duration: 2600 + Math.random() * 2200, delay: Math.random() * 900, easing: "ease-in", fill: "both" });
+  }
+  document.body.appendChild(win);
+  setTimeout(() => win.onclick = () => win.remove(), 350); // чтобы окно не закрылось тем же нажатием
 }
 
 // ---------- настройки ----------
@@ -857,23 +997,21 @@ function settings() {
   const first = !configured;
   const options = (list, current) => list.map(([v, n]) => `<option value="${v}"${v === current ? " selected" : ""}>${n}</option>`).join("");
   $("app").innerHTML = `<div class="scroll">
-    <div style="display:flex;align-items:center;justify-content:space-between;font-size:17px;font-weight:700;margin-bottom:10px">${first ? `<span style="width:52px"></span>` : `<button class="back" id="back" aria-label="Назад">${icon("chevron-left")}</button>`}<span>Настройки</span><span style="width:52px"></span></div>
+    <div style="display:flex;align-items:center;justify-content:space-between;font-size:17px;font-weight:700;margin-bottom:10px"><span style="width:52px"></span><span>Настройки</span><span style="width:52px"></span></div>
     <div class="row">${icon("currency-dollar")}<label for="cur">Валюта</label><select id="cur">${options(CURRENCIES.map(c => [c, c]), prefs.currency)}</select></div>
     <div class="row">${icon("palette")}<label for="th">Тема</label><select id="th">${options(Object.entries(THEMES).map(([k, v]) => [k, v[0]]), prefs.theme)}</select></div>
     <button class="row" id="look">${icon("credit-card")}<span class="grow">Дизайн карты</span><b>Выбрать дизайн</b>${icon("chevron-right")}</button>
     <div class="row">${icon("calendar")}<label for="day">Начало месяца, число</label><input id="day" type="text" inputmode="numeric" maxlength="2"></div>
+    ${first ? "" : `<div class="row">${icon("heart-handshake")}<label for="goal">Цель садака в месяц</label><input id="goal" type="text" inputmode="decimal" autocomplete="off" placeholder="0"></div>
+    <button class="row" id="bin">${icon("trash")}<span class="grow">Корзина</span><b>${db.ops.filter(o => o.del).length}</b>${icon("chevron-right")}</button>`}
     <button class="row" id="tap">${icon("eye-off")}<span class="grow">Скрывать суммы нажатием</span><b id="tapv"></b></button>
     ${first ? "" : `<button class="row" id="newpin">${icon("password")}<span class="grow">Сменить пин-код</span>${icon("chevron-right")}</button>`}
     <div class="note">Всё это можно изменить позже.</div>
     <button class="main" id="done" style="margin-top:18px">${first ? "Продолжить" : "Готово"}</button></div>`;
   const tapv = () => $("tapv").textContent = prefs.tapHide ? "Вкл" : "Выкл";
   tapv();
-  if (db.ops.length || db.acc.some(a => a.open)) {
-    $("cur").disabled = true;
-    $("cur").closest(".row").insertAdjacentHTML("afterend", `<div class="note">Смену валюты с пересчётом по курсу добавим позже.</div>`);
-  }
   $("day").value = prefs.monthStart;
-  $("cur").onchange = e => prefs.currency = e.target.value;
+  $("cur").onchange = e => changeCurrency(e.target);
   $("th").onchange = e => { prefs.theme = e.target.value; applyTheme(); };
   $("day").oninput = e => {
     let v = e.target.value.replace(/\D/g, "");
@@ -884,28 +1022,41 @@ function settings() {
   };
   $("tap").onclick = () => { prefs.tapHide = !prefs.tapHide; tapv(); };
   if (!first) $("newpin").onclick = () => { save("prefs", JSON.stringify(prefs)); createPin(); };
-  if (!first) $("back").onclick = () => $("done").click();
   $("look").onclick = () => go("push", designs);
+  if (!first) {
+    const goal = $("goal");
+    if (db.sadaka && db.sadaka.target) goal.value = String(db.sadaka.target / 100).replace(".", ",");
+    goal.oninput = () => goal.value = cleanSum(goal.value);
+    goal.onchange = async () => {
+      const v = cents(goal.value || "0");
+      if (await commit(() => { db.sadaka = db.sadaka || { target: 0, paid: {} }; db.sadaka.target = v; })) toast("Цель сохранена");
+    };
+    $("bin").onclick = () => go("push", trash);
+  }
   $("done").onclick = async () => {
     $("done").disabled = true;
     if (!await save("prefs", JSON.stringify(prefs))) return $("done").disabled = false;
-    configured = true; go("push", home);
+    configured = true; go("pop", home);
   };
 }
 
 // ---------- главный экран ----------
 const navBar = (active = "home") => `<nav>
-  <button id="gohome" style="${active === "home" ? "" : "color:var(--mu)"}" aria-label="Главная">${icon("home")}</button>
-  <button id="hist" style="${active === "list" ? "" : "color:var(--mu)"}" aria-label="История">${icon("history")}</button>
+  <button id="gohome" data-nav="home" aria-label="Главная">${icon("home")}</button>
+  <button id="hist" data-nav="list" aria-label="История">${icon("history")}</button>
   <button class="plus" id="plus" aria-label="Добавить операцию"><span>${icon("plus")}</span></button>
-  <button id="stats" style="${active === "stats" ? "" : "color:var(--mu)"}" aria-label="Аналитика">${icon("chart-bar")}</button>
-  <button id="profile" style="color:var(--mu)" aria-label="Настройки">${icon("user")}</button></nav>`;
+  <button id="stats" data-nav="stats" aria-label="Аналитика">${icon("chart-bar")}</button>
+  <button id="profile" data-nav="settings" aria-label="Настройки">${icon("user")}</button></nav>`.replace(`data-nav="${active}"`, `data-nav="${active}" aria-current="page"`);
+function setNav(active) {
+  document.querySelectorAll("nav [data-nav]").forEach(b => b.dataset.nav === active ? b.setAttribute("aria-current", "page") : b.removeAttribute("aria-current"));
+}
 function wire() {
-  $("gohome").onclick = () => go("pop", home);
+  const here = id => $(id).hasAttribute("aria-current");
+  $("gohome").onclick = () => { if (!here("gohome")) go("pop", home); };
   $("plus").onclick = () => go("up", () => addScreen());
   $("profile").onclick = () => go("push", settings);
-  $("hist").onclick = () => { monthShift = 0; go("push", () => history("list")); };
-  $("stats").onclick = () => { monthShift = 0; go("push", () => history("stats")); };
+  $("hist").onclick = () => { if (here("hist")) return; monthShift = 0; go("push", () => history("list")); };
+  $("stats").onclick = () => { if (here("stats")) return; monthShift = 0; go("push", () => history("stats")); };
   document.querySelectorAll(".soon").forEach(b => b.onclick = () => toast("Добавим на следующих шагах"));
 }
 function home() {
@@ -919,8 +1070,8 @@ function home() {
     <div style="display:flex;justify-content:space-between;margin-top:14px;font-size:13px;font-weight:500">
       <div>Доходы<div id="inc" style="font-size:19px;font-weight:700;color:var(--gr)"></div></div>
       <div style="text-align:right">Расходы<div id="exp" style="font-size:19px;font-weight:700;color:var(--red)"></div></div></div>
-    <div style="display:grid;grid-template-columns:repeat(4,1fr);text-align:center;font-size:12px;font-weight:500;padding:18px 0 10px">
-      ${[["arrows-exchange","Перевод"],["target","Цели"],["heart-handshake","Садака"],["dots","Ещё"]].map(([c,l]) => `<button class="" data-tile="${l}"><div class="tile">${icon(c)}</div>${l}</button>`).join("")}</div>
+    <div style="display:grid;grid-template-columns:repeat(5,1fr);text-align:center;font-size:12px;font-weight:500;padding:18px 0 10px">
+      ${[["arrows-exchange","Перевод"],["cash","Долги"],["target","Цели"],["heart-handshake","Садака"],["dots","Ещё"]].map(([c,l]) => `<button class="" data-tile="${l}"><div class="tile">${icon(c)}</div>${l}</button>`).join("")}</div>
     <div id="ops" style="border-top:1px solid var(--ln)"></div></div>
     ${navBar()}`;
 
@@ -936,6 +1087,7 @@ function home() {
   $("eye").onclick = toggle;
   wire();
   document.querySelector('[data-tile="Перевод"]').onclick = () => go("push", () => accounts("transfer"));
+  document.querySelector('[data-tile="Долги"]').onclick = () => go("push", () => plans("debts"));
   document.querySelector('[data-tile="Цели"]').onclick = () => go("push", () => plans("goals"));
   document.querySelector('[data-tile="Садака"]').onclick = () => go("push", () => plans("sadaka"));
   document.querySelector('[data-tile="Ещё"]').onclick = () => go("push", () => accounts());
@@ -991,6 +1143,7 @@ async function start() {
     const p = await store.get("prefs");
     if (p) { Object.assign(prefs, JSON.parse(p)); configured = true; applyTheme(); }
     await loadData();
+    if (db.cur) prefs.currency = db.cur;
     sel = (await store.get("sel")) || "main";
   } catch (e) {
     $("app").innerHTML = `<div class="scroll center" style="padding-top:35%"><p>Не получилось загрузить данные. Проверь интернет.</p><button class="main" id="retry">Повторить</button></div>`;
