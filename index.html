@@ -91,6 +91,10 @@ html,body{overscroll-behavior:none}
 .row{display:flex;align-items:center;gap:10px;min-height:54px;border-bottom:1px solid var(--ln);font-size:14px;font-weight:500;width:100%;text-align:left}
 .row i{font-size:20px}.row label,.row .grow{flex:1}.row select,.row input{width:150px;margin:0;height:38px}
 .note{font-size:12px;color:var(--mu);margin-top:6px}
+.tip{display:flex;align-items:center;gap:10px;margin:8px 0;padding:10px 12px;border-radius:14px;border:1px solid var(--ln);background:var(--field);font-size:13px;line-height:1.45;text-align:start}
+.tip span{flex:1}.tip button{font-weight:700;min-height:44px;flex:none}
+.check{display:flex;align-items:flex-start;gap:10px;margin:12px 0;font-size:14px;line-height:1.45;text-align:start}
+.check input{width:22px;height:22px;flex:none;margin:0}
 .coach{position:fixed;inset:0;z-index:7}
 .coach .hole{position:absolute;border-radius:18px;border:2px solid var(--tx);box-shadow:0 0 0 200vmax rgba(0,0,0,.72)}
 .coach .bubble{position:absolute;left:16px;right:16px;background:var(--bg);color:var(--tx);border:1px solid var(--ln);border-radius:18px;padding:14px;text-align:center}
@@ -134,11 +138,41 @@ const THEMES = {
   light: ["Светлая", {bg:"#f2f3f4",tx:"#14181b",field:"#ffffff",ln:"#c9ced2",mu:"#4f5a61",tile:"#ffffff",gr:"#146c43",red:"#b3261e",yellow:"#8a5a00"}],
   sand: ["Песок", {bg:"#bfa47a",tx:"#231b0f",field:"#cdb58d",ln:"#8d744d",mu:"#3f3320",tile:"#cdb58d",gr:"#0d4a2a",red:"#8a100c",yellow:"#5c3d00"}]
 };
-let prefs = { lang: "ru", name: "", toured: false, daily: "", bot: false, currency: "USD", theme: "graphite", monthStart: 1, tapHide: true };
+let prefs = { lang: "ru", agreed: "", seen: [], name: "", toured: false, daily: "", bot: false, currency: "USD", theme: "graphite", monthStart: 1, tapHide: true };
 
 // ---------- языки: русская фраза -> [кыргызча, english, العربية] ----------
 const LANGS = [["ru","Русский"],["ky","Кыргызча"],["en","English"],["ar","العربية"]];
 const WORDS = {
+"Твои данные": ["Сенин маалыматтарың", "Your data", "بياناتك"],
+"Разработчик ANZO обрабатывает твоё имя и записи о деньгах, чтобы приложение работало. Они хранятся в облаке Telegram и на телефоне, пока ты их не сотрёшь. Серверы могут быть в другой стране.": ["ANZO иштеп чыгуучусу колдонмо иштеши үчүн атыңды жана акча жазууларыңды иштетет. Алар сен өчүргөнгө чейин Telegram булутунда жана телефондо сакталат. Серверлер башка өлкөдө болушу мүмкүн.", "The ANZO developer processes your name and money records so the app can work. They are kept in Telegram cloud and on your phone until you erase them. Servers may be in another country.", "يعالج مطور ANZO اسمك وسجلاتك المالية ليعمل التطبيق. تُحفظ في سحابة تيليجرام وعلى هاتفك حتى تمسحها. قد تكون الخوادم في بلد آخر."],
+"Политика конфиденциальности": ["Купуялык саясаты", "Privacy Policy", "سياسة الخصوصية"],
+"Условия использования": ["Колдонуу шарттары", "Terms of Use", "شروط الاستخدام"],
+"Согласен на обработку моих данных, включая передачу в другие страны": ["Маалыматтарымды иштетүүгө, анын ичинде башка өлкөлөргө өткөрүүгө макулмун", "I consent to the processing of my data, including transfer to other countries", "أوافق على معالجة بياناتي بما في ذلك نقلها إلى دول أخرى"],
+"Принимаю условия использования": ["Колдонуу шарттарын кабыл алам", "I accept the Terms of Use", "أقبل شروط الاستخدام"],
+"Понятно": ["Түшүндүм", "Got it", "فهمت"],
+"Нужен интернет, чтобы стереть данные из облака": ["Булуттагы маалыматты өчүрүү үчүн интернет керек", "Internet is needed to erase cloud data", "يلزم الإنترنت لمسح بيانات السحابة"],
+"Стереть все данные?": ["Бардык маалыматты өчүрөсүңбү?", "Erase all data?", "مسح كل البيانات؟"],
+"Счета, операции, долги, цели и настройки удалятся навсегда. Если нужна копия, сначала сделай выгрузку в Excel.": ["Эсептер, операциялар, карыздар, максаттар жана жөндөөлөр биротоло өчөт. Көчүрмө керек болсо, алгач Excelге чыгар.", "Accounts, operations, debts, goals and settings will be deleted forever. If you need a copy, export to Excel first.", "ستُحذف الحسابات والعمليات والديون والأهداف والإعدادات نهائياً. إن أردت نسخة فصدّرها إلى Excel أولاً."],
+"Стереть всё": ["Баарын өчүрүү", "Erase everything", "مسح الكل"],
+"Стереть данные": ["Маалыматты өчүрүү", "Erase data", "مسح البيانات"],
+"Включить сообщения от бота?": ["Боттун билдирүүлөрүн күйгүзөсүңбү?", "Turn on bot messages?", "تفعيل رسائل البوت؟"],
+"Тексты напоминаний (с именами и суммами), даты и номер твоего Telegram будут передаваться на сервер разработчика в Google. Выключить можно здесь же.": ["Эскертме тексттери (аттар жана суммалар менен), күндөр жана Telegram номериң иштеп чыгуучунун Google серверине берилет. Ушул эле жерден өчүрсө болот.", "Reminder texts (with names and amounts), dates and your Telegram ID will be sent to the developer's server at Google. You can turn this off here.", "ستُرسل نصوص التذكيرات (مع الأسماء والمبالغ) والتواريخ ورقم تيليجرام إلى خادم المطور في Google. يمكنك الإيقاف من هنا."],
+"Согласен, включить": ["Макулмун, күйгүзүү", "I agree, turn on", "أوافق، فعّل"],
+"Выбрать": ["Тандоо", "Select", "تحديد"],
+"Выбрать все": ["Баарын тандоо", "Select all", "تحديد الكل"],
+"Снять все": ["Баарын алып салуу", "Unselect all", "إلغاء تحديد الكل"],
+"Удалить ({n})": ["Өчүрүү ({n})", "Delete ({n})", "حذف ({n})"],
+"Ничего не выбрано": ["Эч нерсе тандалган жок", "Nothing selected", "لم يتم تحديد شيء"],
+"Удалить навсегда: {n}?": ["Биротоло өчүрүү: {n}?", "Delete forever: {n}?", "حذف نهائي: {n}؟"],
+"{name}, введи сумму, выбери категорию и нажми «Сохранить». Расход или доход переключается сверху.": ["{name}, сумманы жаз, категорияны танда жана «Сактоо» бас. Чыгаша же киреше жогорудан алмашат.", "{name}, enter the amount, pick a category and tap Save. Switch expense or income at the top.", "{name}، أدخل المبلغ واختر الفئة واضغط حفظ. بدّل بين المصروف والدخل من الأعلى."],
+"Свайпни операцию влево, чтобы изменить или удалить. Сверху поиск и фильтры.": ["Өзгөртүү же өчүрүү үчүн операцияны солго сүр. Жогоруда издөө жана чыпкалар.", "Swipe an operation left to edit or delete. Search and filters are at the top.", "اسحب العملية لليسار للتعديل أو الحذف. البحث والتصفية في الأعلى."],
+"Нажми на категорию внизу, чтобы задать лимит на месяц. Нажми на кольцо, чтобы увидеть долю.": ["Айлык лимит коюу үчүн төмөндөгү категорияны бас. Үлүштү көрүү үчүн шакекти бас.", "Tap a category below to set a monthly limit. Tap the ring to see its share.", "اضغط على فئة بالأسفل لتحديد حد شهري. اضغط على الحلقة لرؤية النسبة."],
+"{name}, добавь долг с датой возврата - напомню. Нажми на долг, чтобы записать возврат.": ["{name}, кайтаруу күнү менен карыз кош - эскертем. Кайтарууну жазуу үчүн карызды бас.", "{name}, add a debt with a due date and I'll remind you. Tap a debt to record a repayment.", "{name}، أضف ديناً مع تاريخ السداد وسأذكرك. اضغط على الدين لتسجيل السداد."],
+"Создай цель и пополняй её со счёта: нажми на цель.": ["Максат түзүп, эсептен толукта: максатты бас.", "Create a goal and top it up from an account: tap the goal.", "أنشئ هدفاً وأضف إليه من حساب: اضغط على الهدف."],
+"{name}, поставь цель садаки на месяц и отмечай. Ниже расчёт закята.": ["{name}, айлык садака максатын коюп, белгилеп тур. Төмөндө зекет эсеби.", "{name}, set a monthly sadaqah goal and record it. Zakat calculation is below.", "{name}، حدد هدف صدقة شهرياً وسجّله. حساب الزكاة بالأسفل."],
+"Здесь счета и банки. Нажми на счёт, чтобы увидеть траты и изменить его.": ["Бул жерде эсептер жана банктар. Чыгымды көрүү жана өзгөртүү үчүн эсепти бас.", "Your accounts and banks. Tap one to see spending and edit it.", "حساباتك وبنوكك. اضغط على حساب لرؤية المصروف وتعديله."],
+"Здесь ближайшие напоминания. Можно включить ежедневное.": ["Бул жерде жакынкы эскертмелер. Күндөлүктү күйгүзсө болот.", "Upcoming reminders are here. You can turn on a daily one.", "هنا التذكيرات القادمة. يمكنك تفعيل تذكير يومي."],
+"Удалённое хранится 21 день. «Выбрать» поможет удалить несколько сразу.": ["Өчүрүлгөндөр 21 күн сакталат. «Тандоо» бир нечесин дароо өчүрөт.", "Deleted items are kept 21 days. Select lets you delete several at once.", "تُحفظ المحذوفات 21 يوماً. «تحديد» يتيح حذف عدة عناصر معاً."],
 "Слишком много попыток. Подожди {t}": ["Аракет өтө көп. {t} күтө тур", "Too many attempts. Wait {t}", "محاولات كثيرة. انتظر {t}"],
 "С какого счёта": ["Кайсы эсептен", "From account", "من حساب"],
 "На какой счёт": ["Кайсы эсепке", "To account", "إلى حساب"],
@@ -469,10 +503,11 @@ const store = {
     local.set(k, v); mark(k, true); sync();
   },
   clearAll: async () => {
-    if (!cloud) return localStorage.clear();
-    const keys = await call(cb => cloud.getKeys(cb));
-    for (let i = 0; i < keys.length; i += 100) await remote.remove(keys.slice(i, i + 100));
-    keys.concat("data", "waiting").forEach(local.del);
+    if (cloud) {
+      const keys = await call(cb => cloud.getKeys(cb));
+      for (let i = 0; i < keys.length; i += 100) await remote.remove(keys.slice(i, i + 100));
+    }
+    Object.keys(localStorage).filter(k => !cloud || k.startsWith(MINE)).forEach(k => localStorage.removeItem(k));
   }
 };
 
@@ -489,12 +524,93 @@ function toast(text) {
 const SERVER = "";
 const save = (k, v) => store.set(k, v).then(() => true, () => { toast(tr("Не удалось сохранить")); return false; });
 
+// ---------- согласие и документы ----------
+const DOCS_VERSION = "2026-12-24"; // поменяется дата - приложение спросит согласие заново
+const DOCS = {"ru": {"privacy": ["Политика конфиденциальности", [["Кто отвечает", "Разработчик приложения ANZO. Связь: бот @my_finansyfirst_bot."], ["Какие данные", "Имя, которое ты ввёл; счета, суммы, категории, комментарии, долги (включая имена людей), цели, садака; настройки; пин-код и ответ на секретный вопрос только в виде хеша (секретный вопрос - текстом); номер аккаунта Telegram."], ["Зачем", "Только для работы приложения: учёт, подсчёты и напоминания. Рекламы и продажи данных нет."], ["Где хранится", "В облаке Telegram, привязанном к твоему аккаунту, и копией на твоём телефоне. Разработчик эти данные не получает."], ["Сообщения от бота", "Только если ты их включишь: тексты напоминаний (в них могут быть имена и суммы), даты и номер аккаунта Telegram передаются на сервер разработчика в Google Apps Script. Выключил - список удаляется с сервера."], ["Другие службы", "Telegram, GitHub Pages (хостинг), jsDelivr (значки) и open.er-api.com (курсы валют) видят твой IP-адрес, как любой сайт. Суммы и имя им не передаются (кроме хранения в облаке Telegram)."], ["Другие страны", "Серверы этих служб находятся за пределами Кыргызстана. Принимая согласие, ты разрешаешь такую передачу."], ["Сколько хранится", "Пока ты не сотрёшь. Удалённые операции - 21 день в корзине."], ["Твои права", "Смотреть и исправлять данные, выгрузить в Excel, стереть всё в «Настройки» → «Стереть данные», отозвать согласие (это тоже «Стереть данные»), задать вопрос разработчику. Жалобу можно подать в Агентство по защите персональных данных КР (dpa.gov.kg)."], ["Защита", "Пин-код закрывает экран приложения, но не шифрует данные. Не оставляй телефон разблокированным."], ["Дети", "Если тебе меньше 18 лет, пользуйся с согласия родителей."], ["Изменения", "Если политика изменится, приложение попросит согласие заново."]]], "terms": ["Условия использования", [["Что это", "Бесплатный личный учёт доходов и расходов. ANZO не банк, не хранит и не переводит деньги: «переводы» - только записи."], ["Не консультация", "Приложение не даёт финансовых, юридических или религиозных советов."], ["Садака и закят", "Расчёт закята приблизительный. Переводы хадисов даны для ознакомления. По вопросам веры обратись к знающему человеку."], ["Курсы валют", "Справочные, могут отличаться от курса банка."], ["Ответственность", "Приложение предоставляется «как есть». Проверяй важные суммы и делай выгрузку в Excel: данные могут потеряться из-за сбоя. Ответственность разработчика ограничена настолько, насколько это разрешает закон."], ["Правила", "Не используй приложение для незаконных целей."], ["Благодарности", "Значки: Tabler Icons (лицензия MIT). Курсы: Rates By Exchange Rate API (exchangerate-api.com). Telegram - знак его правообладателя."]]]}, "en": {"privacy": ["Privacy Policy", [["Who is responsible", "The developer of ANZO. Contact: bot @my_finansyfirst_bot."], ["What data", "The name you enter; accounts, amounts, categories, notes, debts (including people's names), goals, sadaqah; settings; your PIN and secret answer only as hashes (the secret question as text); your Telegram account ID."], ["Why", "Only to run the app: records, totals and reminders. No ads, no selling of data."], ["Where it is stored", "In Telegram cloud storage tied to your account, with a copy on your phone. The developer does not receive it."], ["Bot messages", "Only if you turn them on: reminder texts (may include names and amounts), dates and your Telegram ID are sent to the developer's Google Apps Script server. Turning them off removes the list from the server."], ["Other services", "Telegram, GitHub Pages (hosting), jsDelivr (icons) and open.er-api.com (rates) see your IP address, like any website. Your amounts and name are not sent to them (apart from Telegram cloud storage)."], ["Other countries", "These services' servers are outside Kyrgyzstan. By consenting you allow this transfer."], ["How long", "Until you erase it. Deleted operations stay 21 days in the trash."], ["Your rights", "View and correct your data, export it to Excel, erase everything in Settings → Erase data, withdraw consent (also via Erase data), and contact the developer. Complaints: Personal Data Protection Agency of the Kyrgyz Republic (dpa.gov.kg)."], ["Security", "The PIN locks the app screen but does not encrypt data. Keep your phone locked."], ["Children", "If you are under 18, use the app with your parents' consent."], ["Changes", "If this policy changes, the app will ask for consent again."]]], "terms": ["Terms of Use", [["What it is", "A free personal income and expense tracker. ANZO is not a bank and does not hold or move money: transfers are records only."], ["Not advice", "The app gives no financial, legal or religious advice."], ["Sadaqah and zakat", "The zakat calculation is approximate. Hadith translations are for information. Ask a knowledgeable person about matters of faith."], ["Exchange rates", "For reference; your bank's rate may differ."], ["Liability", "The app is provided as is. Check important amounts and export to Excel: data can be lost because of a failure. The developer's liability is limited to the extent the law allows."], ["Rules", "Do not use the app for unlawful purposes."], ["Credits", "Icons: Tabler Icons (MIT). Rates By Exchange Rate API (exchangerate-api.com). Telegram is a trademark of its owner."]]]}, "ky": {"privacy": ["Купуялык саясаты", [["Ким жооптуу", "ANZO колдонмосун иштеп чыгуучу. Байланыш: @my_finansyfirst_bot боту."], ["Кандай маалыматтар", "Сен жазган ат; эсептер, суммалар, категориялар, түшүндүрмөлөр, карыздар (адамдардын аттары менен), максаттар, садака; жөндөөлөр; пин-код жана жашыруун жооп хеш түрүндө гана (жашыруун суроо текст түрүндө); Telegram аккаунтунун номери."], ["Эмне үчүн", "Колдонмонун иштеши үчүн гана: эсепке алуу, эсептөө жана эскертүү. Жарнама жок, маалымат сатылбайт."], ["Кайда сакталат", "Аккаунтуңа байланган Telegram булутунда жана көчүрмөсү телефонуңда. Иштеп чыгуучу аларды албайт."], ["Боттун билдирүүлөрү", "Өзүң күйгүзсөң гана: эскертме тексттери (аттар менен суммалар болушу мүмкүн), күндөр жана Telegram номери иштеп чыгуучунун Google Apps Script серверине жөнөтүлөт. Өчүрсөң, тизме серверден өчөт."], ["Башка кызматтар", "Telegram, GitHub Pages (хостинг), jsDelivr (белгилер) жана open.er-api.com (курстар) кадимки сайттай эле IP дарегиңди көрөт. Суммаларың менен атың аларга берилбейт (Telegram булутунда сактоодон тышкары)."], ["Башка өлкөлөр", "Бул кызматтардын серверлери Кыргызстандан тышкары. Макулдук берүү менен мындай өткөрүүгө уруксат бересиң."], ["Канча убакыт", "Өзүң өчүргөнгө чейин. Өчүрүлгөн операциялар себетте 21 күн турат."], ["Укуктарың", "Маалыматты көрүү жана оңдоо, Excelге чыгаруу, «Жөндөөлөр» → «Маалыматты өчүрүү» аркылуу баарын өчүрүү, макулдукту кайтарып алуу (ошол эле баскыч), иштеп чыгуучуга суроо берүү. Даттануу: КР Жеке маалыматтарды коргоо агенттиги (dpa.gov.kg)."], ["Коргоо", "Пин-код экранды жабат, бирок маалыматты шифрлебейт. Телефонуңду ачык калтырба."], ["Балдар", "18 жашка толо элек болсоң, ата-энеңдин макулдугу менен колдон."], ["Өзгөртүүлөр", "Саясат өзгөрсө, колдонмо макулдукту кайра сурайт."]]], "terms": ["Колдонуу шарттары", [["Бул эмне", "Киреше менен чыгашаны жеке эсепке алуучу акысыз колдонмо. ANZO банк эмес, акча сактабайт жана которбойт: «которуулар» жазуу гана."], ["Кеңеш эмес", "Колдонмо каржы, укук же дин боюнча кеңеш бербейт."], ["Садака жана зекет", "Зекет эсеби болжолдуу. Хадистердин котормосу таанышуу үчүн. Дин маселелерин билимдүү адамдан сура."], ["Валюта курстары", "Маалымат үчүн, банктын курсунан айырмаланышы мүмкүн."], ["Жоопкерчилик", "Колдонмо «кандай болсо, ошондой» берилет. Маанилүү суммаларды текшер жана Excelге чыгарып тур: бузулуудан маалымат жоголушу мүмкүн. Иштеп чыгуучунун жоопкерчилиги мыйзам уруксат берген чекте чектелген."], ["Эрежелер", "Колдонмону мыйзамсыз максатта колдонбо."], ["Ыраазычылык", "Белгилер: Tabler Icons (MIT). Курстар: Rates By Exchange Rate API (exchangerate-api.com). Telegram - ээсинин белгиси."]]]}, "ar": {"privacy": ["سياسة الخصوصية", [["المسؤول", "مطور تطبيق ANZO. للتواصل: البوت @my_finansyfirst_bot."], ["البيانات", "الاسم الذي تدخله؛ الحسابات والمبالغ والفئات والملاحظات والديون (مع أسماء الأشخاص) والأهداف والصدقة؛ الإعدادات؛ رمز PIN والجواب السري بصيغة مجزأة فقط (السؤال السري كنص)؛ رقم حساب تيليجرام."], ["الغرض", "تشغيل التطبيق فقط: التسجيل والحساب والتذكير. لا إعلانات ولا بيع للبيانات."], ["مكان الحفظ", "في التخزين السحابي لتيليجرام المرتبط بحسابك، ونسخة على هاتفك. لا يستلمها المطور."], ["رسائل البوت", "فقط إذا فعلتها: تُرسل نصوص التذكيرات (قد تتضمن أسماء ومبالغ) والتواريخ ورقم تيليجرام إلى خادم المطور على Google Apps Script. عند إيقافها تُحذف القائمة من الخادم."], ["خدمات أخرى", "تيليجرام وGitHub Pages وjsDelivr وopen.er-api.com ترى عنوان IP كأي موقع. لا تُرسل إليها مبالغك واسمك (عدا التخزين في تيليجرام)."], ["دول أخرى", "خوادم هذه الخدمات خارج قيرغيزستان. بموافقتك تسمح بهذا النقل."], ["مدة الحفظ", "حتى تمسحها. العمليات المحذوفة تبقى 21 يوماً في المحذوفات."], ["حقوقك", "الاطلاع والتصحيح والتصدير إلى Excel ومسح كل شيء من الإعدادات ← مسح البيانات وسحب الموافقة (بالزر نفسه) ومراسلة المطور. الشكاوى: وكالة حماية البيانات الشخصية في قيرغيزستان (dpa.gov.kg)."], ["الأمان", "رمز PIN يقفل شاشة التطبيق لكنه لا يشفر البيانات. أبق هاتفك مقفلاً."], ["الأطفال", "إن كان عمرك أقل من 18 عاماً فاستخدمه بموافقة والديك."], ["التغييرات", "إذا تغيرت السياسة سيطلب التطبيق الموافقة من جديد."]]], "terms": ["شروط الاستخدام", [["ما هو", "تطبيق مجاني لتسجيل الدخل والمصروف. ANZO ليس بنكاً ولا يحفظ الأموال ولا ينقلها: التحويلات مجرد سجلات."], ["ليست استشارة", "لا يقدم التطبيق نصائح مالية أو قانونية أو دينية."], ["الصدقة والزكاة", "حساب الزكاة تقريبي. ترجمات الأحاديث للاطلاع. اسأل أهل العلم في أمور الدين."], ["أسعار العملات", "للاسترشاد وقد تختلف عن سعر البنك."], ["المسؤولية", "التطبيق مقدم كما هو. تحقق من المبالغ المهمة وصدّرها إلى Excel فقد تضيع البيانات بسبب عطل. مسؤولية المطور محدودة بالقدر الذي يسمح به القانون."], ["القواعد", "لا تستخدم التطبيق لأغراض غير قانونية."], ["شكر", "الأيقونات: Tabler Icons (MIT). الأسعار: Rates By Exchange Rate API (exchangerate-api.com). تيليجرام علامة لمالكها."]]]}};
+function showDoc(kind) {
+  const [title, parts] = (DOCS[prefs.lang] || DOCS.ru)[kind];
+  const win = document.createElement("div");
+  win.className = "modal";
+  win.innerHTML = `<div role="dialog" aria-label="${title}"><h2 style="font-size:18px;margin:4px 0">${title}</h2>${parts.map(([h, text]) => `<h3 style="font-size:14px;margin:14px 0 4px">${h}</h3><p style="font-size:13px;line-height:1.55;margin:0">${text}</p>`).join("")}<button class="main" style="margin-top:16px">${tr("Закрыть")}</button></div>`;
+  document.body.appendChild(win);
+  win.querySelector(".main").onclick = () => win.remove();
+  win.onclick = e => { if (e.target === win) win.remove(); };
+}
+function consent() {
+  $("app").innerHTML = `<div class="scroll">
+    <h2 style="font-size:21px;margin-top:20px">${tr("Твои данные")}</h2>
+    <select id="clang" class="wide" aria-label="${tr("Язык")}">${LANGS.map(([v, n]) => `<option value="${v}"${v === prefs.lang ? " selected" : ""}>${n}</option>`).join("")}</select>
+    <p style="font-size:14px;line-height:1.55">${tr("Разработчик ANZO обрабатывает твоё имя и записи о деньгах, чтобы приложение работало. Они хранятся в облаке Telegram и на телефоне, пока ты их не сотрёшь. Серверы могут быть в другой стране.")}</p>
+    <button class="link" id="dp">${tr("Политика конфиденциальности")}</button><button class="link" id="dt">${tr("Условия использования")}</button>
+    <label class="check"><input type="checkbox" id="c1"><span>${tr("Согласен на обработку моих данных, включая передачу в другие страны")}</span></label>
+    <label class="check"><input type="checkbox" id="c2"><span>${tr("Принимаю условия использования")}</span></label>
+    <button class="main" id="ok" disabled>${tr("Продолжить")}</button></div>`;
+  $("clang").onchange = e => { prefs.lang = e.target.value; applyLang(); consent(); };
+  $("dp").onclick = () => showDoc("privacy");
+  $("dt").onclick = () => showDoc("terms");
+  $("c1").onchange = $("c2").onchange = () => $("ok").disabled = !($("c1").checked && $("c2").checked);
+  $("ok").onclick = async () => {
+    prefs.agreed = DOCS_VERSION;
+    prefs.agreedAt = new Date().toISOString();
+    if (!await save("prefs", JSON.stringify(prefs))) return prefs.agreed = "";
+    auth ? enter() : createPin();
+  };
+}
+
+// ---------- подсказки на экранах: по одному разу ----------
+const TIPS = {
+  add: "{name}, введи сумму, выбери категорию и нажми «Сохранить». Расход или доход переключается сверху.",
+  list: "Свайпни операцию влево, чтобы изменить или удалить. Сверху поиск и фильтры.",
+  stats: "Нажми на категорию внизу, чтобы задать лимит на месяц. Нажми на кольцо, чтобы увидеть долю.",
+  debts: "{name}, добавь долг с датой возврата - напомню. Нажми на долг, чтобы записать возврат.",
+  goals: "Создай цель и пополняй её со счёта: нажми на цель.",
+  sadaka: "{name}, поставь цель садаки на месяц и отмечай. Ниже расчёт закята.",
+  accounts: "Здесь счета и банки. Нажми на счёт, чтобы увидеть траты и изменить его.",
+  reminders: "Здесь ближайшие напоминания. Можно включить ежедневное.",
+  trash: "Удалённое хранится 21 день. «Выбрать» поможет удалить несколько сразу."
+};
+function tip(id, before) {
+  const old = $("tip");
+  if (old) old.remove();
+  if (!before || !prefs.toured || (prefs.seen || []).includes(id)) return;
+  const box = document.createElement("div");
+  box.id = "tip"; box.className = "tip";
+  box.innerHTML = `<span>${icon("bulb")} ${esc(tr(TIPS[id], { name: prefs.name }))}</span><button type="button">${tr("Понятно")}</button>`;
+  box.querySelector("button").onclick = () => { prefs.seen = (prefs.seen || []).concat(id); save("prefs", JSON.stringify(prefs)); box.remove(); };
+  before.parentNode.insertBefore(box, before);
+}
+
+// ---------- стереть всё ----------
+let erasing = false;
+async function eraseAll() {
+  if (!navigator.onLine) return toast(tr("Нужен интернет, чтобы стереть данные из облака"));
+  erasing = true;
+  clearTimeout(planTimer);
+  while (sending) await new Promise(r => setTimeout(r, 100));
+  try {
+    if (SERVER && tg && tg.initData) await fetch(SERVER, { method: "POST", body: JSON.stringify({ initData: tg.initData, items: [], daily: null }) });
+    await store.clearAll();
+  } catch (e) { erasing = false; return toast(tr("Не удалось удалить, проверь интернет")); }
+  location.reload();
+}
+async function askErase() {
+  const first = await ask(`<b>${tr("Стереть все данные?")}</b><p style="font-size:14px">${tr("Счета, операции, долги, цели и настройки удалятся навсегда. Если нужна копия, сначала сделай выгрузку в Excel.")}</p>`, [tr("Стереть всё")]);
+  if (first.i < 0) return;
+  const wait = () => { const s = Math.ceil((tries.until - Date.now()) / 1000); return tr("Слишком много попыток. Подожди {t}", { t: Math.floor(s / 60) + ":" + pad(s % 60) }); };
+  if (Date.now() < tries.until) return toast(wait());
+  const pin = await ask(`<label for="ep" style="display:block;font-weight:700;margin-bottom:8px">${tr("Введите пин-код")}</label><input id="ep" type="password" inputmode="numeric" maxlength="4" autocomplete="off">`, [tr("Стереть всё")]);
+  if (pin.i < 0) return;
+  if (!await attempt(await hash(auth.salt + pin.value) === auth.pin)) return toast(Date.now() < tries.until ? wait() : tr("Неверный пин-код"));
+  await eraseAll();
+}
+
 // ---------- пин-код ----------
 let auth = null, card = 0, hidden = false, configured = false;
 let unlocked = false;
 let setup = false; // идёт первая настройка
 const enter = () => {
   unlocked = true;
+  if (prefs.agreed !== DOCS_VERSION) return go("fade", consent);
   if (!prefs.name) return go("fade", askName);
   setup = !prefs.toured;
   go("fade", setup ? settings : home);
@@ -503,10 +619,10 @@ function askName() {
   $("app").innerHTML = `<div class="scroll">
     <h2 style="font-size:22px;margin-top:28px">${tr("Как тебя зовут?")}</h2>
     <p style="font-size:14px;color:var(--mu)">${tr("Буду обращаться по имени.")}</p>
-    <label for="who">${tr("Имя")}</label><input id="who" maxlength="20" autocomplete="off" enterkeyhint="done">
+    <input id="who" maxlength="20" autocomplete="off" enterkeyhint="done" placeholder="${tr("Имя")}" aria-label="${tr("Имя")}">
     <div class="err" id="err" aria-live="polite"></div>
     <button class="main" id="ok">${tr("Продолжить")}</button></div>`;
-  $("who").value = (tg && tg.initDataUnsafe && tg.initDataUnsafe.user && tg.initDataUnsafe.user.first_name || "").slice(0, 20);
+  $("who").oninput = e => { e.target.value = cleanName(e.target.value); $("err").textContent = ""; };
   $("ok").onclick = async () => {
     const name = $("who").value.trim();
     if (!name) return $("err").textContent = tr("Введите имя");
@@ -680,10 +796,7 @@ function forgot() {
   let sure = false;
   $("reset").onclick = async () => {
     if (!sure) { sure = true; return $("reset").textContent = tr("Нажмите ещё раз: всё удалится навсегда"); }
-    try {
-      await store.clearAll();
-    } catch (e) { return toast(tr("Не удалось удалить, проверь интернет")); }
-    auth = null; card = 0; db = DEFAULT_DB(); meta = null; configured = false; prefs = { lang: prefs.lang, name: "", toured: false, daily: "", bot: false, currency: "USD", theme: "graphite", monthStart: 1, tapHide: true }; applyTheme(); createPin();
+    await eraseAll();
   };
 }
 
@@ -830,7 +943,7 @@ async function loadData() {
 }
 let sending = false;
 async function sync() {
-  if (!cloud || sending || !navigator.onLine) return;
+  if (!cloud || sending || erasing || !navigator.onLine) return;
   sending = true;
   let sent = false;
   try {
@@ -1055,9 +1168,11 @@ function addScreen(op) {
     if (!cat) return $("err").textContent = tr("Выберите категорию");
     if (!$("date").value) return $("err").textContent = tr("Выберите дату");
     const next = { ...op, id: op ? op.id : newId(), type, sum, cat, acc: $("acc").value, date: $("date").value, note: $("note").value.trim() };
+    if (type !== "e" || cat !== "Садака") delete next.sad; // иначе чужая операция считалась бы садакой
     if (await commit(() => { const i = db.ops.findIndex(o => o.id === next.id); if (i < 0) db.ops.push(next); else db.ops[i] = next; })) closeSheet();
   };
   types(); cats(); amount();
+  tip("add", $("types"));
 }
 
 // ---------- счета, банки и переводы ----------
@@ -1090,6 +1205,7 @@ function accounts(mode, op) {
     });
     $("back").onclick = () => go("pop", home);
     $("tr").onclick = () => transferForm();
+    tip("accounts", $("list"));
     $("add").onclick = () => accountForm();
     wire();
   };
@@ -1189,6 +1305,7 @@ function history(tab) {
     $("month").textContent = monthName(first) + " " + first.getFullYear() + (Number(prefs.monthStart) > 1 ? ` (${short(a)} - ${short(iso(last))})` : "");
     $("next").disabled = monthShift >= 0; $("next").style.opacity = monthShift >= 0 ? .3 : 1;
     tab === "list" ? list() : stats();
+    tip(tab, $("body"));
   };
   function list() {
     const cats = [...new Set(monthOps(monthShift).map(o => o.cat))];
@@ -1427,6 +1544,7 @@ function plans(tab) {
       if (g.locked > 0) inner.insertAdjacentHTML("beforeend", accountField("gr", tr("При удалении вернуть {a} на счёт", { a: money(g.locked) })));
       remover(inner, "goals", g.id, () => {
         if (g.locked > 0) db.ops.push({ id: newId(), type: "g", dir: 1, sum: g.locked, cat: "Цель", note: g.name, acc: $("gr").value, date: today(), goal: g.id });
+        db.ops = db.ops.filter(o => !(o.goal === g.id && o.del)); // из корзины их возвращать уже нельзя
         db.ops.forEach(o => { if (o.goal === g.id) o.closed = true; });
       });
     });
@@ -1492,6 +1610,7 @@ function plans(tab) {
       $("body").innerHTML = "";
       ({ debts, goals, sadaka })[tab]();
       filters();
+      tip(tab, $("body").firstElementChild);
     });
   }
   returnTo = () => plans(tab);
@@ -1742,10 +1861,12 @@ function reminders() {
     ${SERVER ? "" : `<div class="note">${tr("Сообщения от бота заработают после подключения сервера. Пока напоминания видны здесь.")}</div>`}</div>${navBar("none")}`;
   $("back").onclick = () => go("pop", home);
   wire();
+  tip("reminders", $("daily").closest(".row"));
   document.querySelectorAll("[data-go]").forEach(b => b.onclick = () => go(b.dataset.go === "add" ? "up" : "push", () => b.dataset.go === "add" ? addScreen() : plans(b.dataset.go)));
   const store_ = async () => { await save("prefs", JSON.stringify(prefs)); planReminders(); };
   $("daily").onchange = e => { prefs.daily = e.target.value; store_().then(reminders); };
-  $("bot").onclick = () => {
+  $("bot").onclick = async () => {
+    if (!prefs.bot && (await ask(`<b>${tr("Включить сообщения от бота?")}</b><p style="font-size:14px">${tr("Тексты напоминаний (с именами и суммами), даты и номер твоего Telegram будут передаваться на сервер разработчика в Google. Выключить можно здесь же.")}</p>`, [tr("Согласен, включить")])).i < 0) return;
     prefs.bot = !prefs.bot;
     if (prefs.bot && tg && tg.requestWriteAccess && tg.isVersionAtLeast("6.9")) tg.requestWriteAccess();
     store_(); reminders();
@@ -1754,28 +1875,47 @@ function reminders() {
 
 // ---------- корзина ----------
 function trash() {
+  let choosing = false;
+  const chosen = new Set();
   $("app").innerHTML = `<div class="scroll">
-    <div class="head"><button class="back" id="back" aria-label="${tr("Назад")}">${icon("chevron-left")}</button><span>${tr("Корзина")}</span><span style="width:52px"></span></div>
+    <div class="head"><button class="back" id="back" aria-label="${tr("Назад")}">${icon("chevron-left")}</button><span>${tr("Корзина")}</span><button id="choose" style="min-width:52px;height:44px;font-size:13px;font-weight:700"></button></div>
+    <div id="tools" style="display:flex;gap:8px;margin:8px 0"></div>
     <div id="body"></div></div>`;
   $("back").onclick = () => go("pop", settings);
+  $("choose").onclick = () => { choosing = !choosing; chosen.clear(); draw(); };
+  const erase = async ids => { if (await commit(() => db.ops = db.ops.filter(x => !ids.has(x.id)))) { chosen.clear(); choosing = false; draw(); } };
   const draw = () => {
     const list = db.ops.filter(o => o.del).sort((a, b) => b.del - a.del);
+    $("choose").textContent = list.length ? tr(choosing ? "Отмена" : "Выбрать") : "";
+    $("tools").innerHTML = choosing && list.length ? `<button class="btn" id="all">${tr(chosen.size === list.length ? "Снять все" : "Выбрать все")}</button><button class="btn" id="wipe" style="color:var(--red)">${tr("Удалить ({n})", { n: chosen.size })}</button>` : "";
+    if ($("all")) {
+      $("all").onclick = () => { if (chosen.size === list.length) chosen.clear(); else list.forEach(o => chosen.add(o.id)); draw(); };
+      $("wipe").onclick = async () => {
+        if (!chosen.size) return toast(tr("Ничего не выбрано"));
+        const sure = await ask(`<b>${tr("Удалить навсегда: {n}?", { n: chosen.size })}</b>`, [tr("Удалить навсегда")]);
+        if (sure.i === 0) await erase(chosen);
+      };
+    }
     $("body").innerHTML = list.length ? "" : `<div class="center" style="padding:40px 0;color:var(--mu)">${tr("Корзина пустая")}</div>`;
     list.forEach(o => {
-      const box = document.createElement("div"), days = Math.max(1, Math.ceil((o.del + 21 * 864e5 - Date.now()) / 864e5));
+      const box = document.createElement(choosing ? "button" : "div"), days = Math.max(1, Math.ceil((o.del + 21 * 864e5 - Date.now()) / 864e5));
       box.className = "box";
-      box.innerHTML = `<div style="display:flex;justify-content:space-between;gap:8px"><span>${esc(nm(o.cat))}</span><b>${money(o.sum)} ${prefs.currency}</b></div>
-        <div style="font-size:12px;color:var(--mu);margin:4px 0 10px">${o.date.split("-").reverse().join(".")} · ${esc(nm(accName(o.acc)))} · ${tr("осталось дней: {n}", { n: days })}</div>
-        <div style="display:flex;gap:8px"><button class="btn">${tr("Восстановить")}</button><button class="btn" style="color:var(--red)">${tr("Удалить навсегда")}</button></div>`;
-      const [restore, erase] = box.querySelectorAll("button");
-      restore.onclick = async () => { if (await commit(() => { const z = db.ops.find(x => x.id === o.id); delete z.del; relink(z, 1); })) { draw(); toast(tr("Восстановлено")); } };
-      let sure = false;
-      erase.onclick = async () => {
-        if (!sure) { sure = true; return erase.textContent = tr("Точно удалить?"); }
-        if (await commit(() => db.ops = db.ops.filter(x => x.id !== o.id))) draw();
-      };
+      box.innerHTML = `<div style="display:flex;justify-content:space-between;gap:8px"><span>${choosing ? icon(chosen.has(o.id) ? "square-check" : "square") + " " : ""}${esc(nm(o.cat))}</span><b>${money(o.sum)} ${prefs.currency}</b></div>
+        <div style="font-size:12px;color:var(--mu);margin-top:4px">${o.date.split("-").reverse().join(".")} · ${esc(nm(accName(o.acc)))} · ${tr("осталось дней: {n}", { n: days })}</div>
+        ${choosing ? "" : `<div style="display:flex;gap:8px;margin-top:10px"><button class="btn">${tr("Восстановить")}</button><button class="btn" style="color:var(--red)">${tr("Удалить навсегда")}</button></div>`}`;
+      if (choosing) {
+        box.style.cssText = "display:block;width:100%;text-align:start";
+        box.setAttribute("aria-pressed", chosen.has(o.id));
+        box.onclick = () => { if (!chosen.delete(o.id)) chosen.add(o.id); draw(); };
+      } else {
+        const [restore, remove] = box.querySelectorAll("button");
+        restore.onclick = async () => { if (await commit(() => { const z = db.ops.find(x => x.id === o.id); delete z.del; relink(z, 1); })) { draw(); toast(tr("Восстановлено")); } };
+        let sure = false;
+        remove.onclick = () => { if (!sure) { sure = true; return remove.textContent = tr("Точно удалить?"); } erase(new Set([o.id])); };
+      }
       $("body").appendChild(box);
     });
+    tip("trash", $("body"));
   };
   draw();
 }
@@ -1855,7 +1995,7 @@ function settings() {
     <div class="row">${icon("language")}<label for="lang">${tr("Язык")}</label><select id="lang">${options(LANGS, prefs.lang)}</select></div>
     <div class="row">${icon("currency-dollar")}<label for="cur">${tr("Валюта")}</label><select id="cur">${options(CURRENCIES.map(c => [c, c]), prefs.currency)}</select></div>
     <div class="row">${icon("palette")}<label for="th">${tr("Тема")}</label><select id="th">${options(Object.entries(THEMES).map(([k, v]) => [k, tr(v[0])]), prefs.theme)}</select></div>
-    <button class="row" id="look">${icon("credit-card")}<span class="grow">${tr("Дизайн карты")}</span><b>${tr("Выбрать дизайн")}</b>${icon("chevron-right")}</button>
+    <button class="row" id="look">${icon("credit-card")}<span class="grow">${tr("Дизайн карты")}</span><b>${tr(D[card][0])}</b>${icon("chevron-right")}</button>
     <div class="row">${icon("calendar")}<label for="day">${tr("Начало месяца, число")}</label><input id="day" type="text" inputmode="numeric" maxlength="2"></div>
     ${first ? "" : `<div class="row">${icon("heart-handshake")}<label for="goal">${tr("Цель садака в месяц")}</label><input id="goal" type="text" inputmode="decimal" autocomplete="off" placeholder="0"></div>
     <button class="row" id="bin">${icon("trash")}<span class="grow">${tr("Корзина")}</span><b>${db.ops.filter(o => o.del).length}</b>${icon("chevron-right")}</button>`}
@@ -1863,14 +2003,22 @@ function settings() {
     ${first ? "" : `<button class="row" id="newpin">${icon("password")}<span class="grow">${tr("Сменить пин-код")}</span>${icon("chevron-right")}</button>`}
     ${first ? "" : `<button class="row" id="excel">${icon("file-spreadsheet")}<span class="grow">${tr("Выгрузка в Excel")}</span>${icon("chevron-right")}</button>`}
     ${first ? "" : `<button class="row" id="howto">${icon("help-circle")}<span class="grow">${tr("Как пользоваться")}</span>${icon("chevron-right")}</button>`}
+    ${first ? "" : `<button class="row" id="dp">${icon("shield-lock")}<span class="grow">${tr("Политика конфиденциальности")}</span>${icon("chevron-right")}</button>
+    <button class="row" id="dt">${icon("file-text")}<span class="grow">${tr("Условия использования")}</span>${icon("chevron-right")}</button>
+    <button class="row" id="erase" style="color:var(--red)">${icon("eraser")}<span class="grow">${tr("Стереть данные")}</span></button>`}
     <div class="note">${tr("Всё это можно изменить позже.")}</div>
     <button class="main" id="done" style="margin-top:18px">${first ? tr("Продолжить") : tr("Готово")}</button></div>`;
   const tapv = () => $("tapv").textContent = prefs.tapHide ? tr("Вкл") : tr("Выкл");
   tapv();
   $("day").value = prefs.monthStart;
   $("myname").value = prefs.name;
-  $("myname").onchange = e => { const v = e.target.value.trim(); if (v) { prefs.name = v; save("prefs", JSON.stringify(prefs)); } else e.target.value = prefs.name; };
-  if (!first) $("howto").onclick = () => go("push", slides);
+  $("myname").onchange = e => { const v = cleanName(e.target.value).trim(); e.target.value = v; if (v) { prefs.name = v; save("prefs", JSON.stringify(prefs)); } else e.target.value = prefs.name; };
+  if (!first) {
+    $("howto").onclick = () => { prefs.seen = []; go("push", slides); };
+    $("dp").onclick = () => showDoc("privacy");
+    $("dt").onclick = () => showDoc("terms");
+    $("erase").onclick = askErase;
+  }
   $("lang").onchange = e => { prefs.lang = e.target.value; applyLang(); if (configured) save("prefs", JSON.stringify(prefs)); settings(); };
   if (!first) $("excel").onclick = exportExcel;
   $("cur").onchange = e => changeCurrency(e.target);
@@ -2017,7 +2165,7 @@ async function start() {
     $("retry").onclick = start;
     return;
   }
-  auth ? lock() : createPin();
+  auth ? lock() : prefs.agreed === DOCS_VERSION ? createPin() : consent(); // новым людям согласие - до любых данных
 }
 start();
 </script>
