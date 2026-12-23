@@ -2,26 +2,263 @@
 <html lang="ru">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <title>Финансы</title>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3/dist/tabler-icons.min.css">
 <style>
-  body { margin:0; min-height:100vh; display:flex; align-items:center; justify-content:center;
-         background:#15181b; color:#f4f5f6; font-family:system-ui,sans-serif; text-align:center; }
-  h1 { font-size:28px; }
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;background:#15181b;color:#f4f5f6;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+button{font:inherit;color:inherit;background:transparent;border:0;padding:0;cursor:pointer}
+input{font:inherit;width:100%;height:44px;padding:0 12px;margin:6px 0 12px;border-radius:12px;border:1px solid #353c41;background:#22272b;color:#f4f5f6}
+#dunes{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}
+#app{position:relative;max-width:420px;height:100%;margin:0 auto;display:flex;flex-direction:column}
+.scroll{flex:1;min-height:0;overflow-y:auto;padding:16px 18px;scrollbar-width:none}
+.main{width:100%;height:48px;border-radius:14px;background:#eef1f3;color:#14181b;font-weight:700}
+.link{display:block;margin:14px auto 0;padding:10px;color:#aeb8bd;font-size:14px}
+.center{text-align:center}
+.err{min-height:20px;font-size:13px;color:#ff7b7b;text-align:center}
+.dots{display:flex;gap:16px;justify-content:center;margin:20px 0 8px}
+.dots span{width:14px;height:14px;border-radius:50%;border:1px solid #f4f5f6}
+.dots span.on{background:#f4f5f6}
+.keys{display:grid;grid-template-columns:repeat(3,64px);gap:14px;justify-content:center;margin-top:16px}
+.keys button{width:64px;height:64px;border-radius:50%;background:#22272b;font-size:24px}
+#card{touch-action:pan-y;user-select:none;cursor:grab}
+#card svg{display:block;width:100%}
+.tile{width:52px;height:52px;margin:0 auto 6px;border-radius:14px;background:rgba(255,255,255,.06);border:1px solid #353c41;display:flex;align-items:center;justify-content:center;font-size:23px}
+nav{display:flex;justify-content:space-between;align-items:center;padding:10px 24px calc(12px + env(safe-area-inset-bottom));font-size:23px;background:#15181b}
+nav button{min-width:44px;height:50px}
+#toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:#353c41;padding:10px 16px;border-radius:12px;font-size:13px;white-space:nowrap;display:none}
 </style>
 </head>
 <body>
-<div>
-  <h1 id="name"></h1>
-  <p>Всё работает!</p>
-</div>
+<svg id="dunes" viewBox="0 0 340 700" preserveAspectRatio="none"  aria-hidden="true"><g fill="none" stroke="#fff" stroke-linecap="round"><path d="M-30 420C60 300 150 330 210 380S310 390 370 320" stroke-width="16" stroke-opacity=".055"/><path d="M-30 530C70 420 130 500 210 540S310 500 370 450" stroke-width="28" stroke-opacity=".045"/><path d="M-30 650C90 570 190 620 370 570" stroke-width="42" stroke-opacity=".035"/></g></svg>
+<div id="app"></div>
+<div id="toast" role="status"></div>
 <script>
-  const APP_NAME = "Мои финансы"; // название меняется только здесь
-  document.getElementById("name").textContent = APP_NAME;
-  document.title = APP_NAME;
-  window.Telegram?.WebApp?.ready();
-  window.Telegram?.WebApp?.expand();
+const APP_NAME = "Мои финансы"; // название меняется только здесь
+const CURRENCY = "USD";
+
+const tg = window.Telegram && window.Telegram.WebApp;
+document.title = APP_NAME;
+if (tg) {
+  tg.ready(); tg.expand();
+  if (tg.isVersionAtLeast("6.1")) { tg.setHeaderColor("#15181b"); tg.setBackgroundColor("#15181b"); }
+}
+const $ = id => document.getElementById(id);
+const icon = c => `<i class="ti ti-${c}" aria-hidden="true"></i>`;
+
+// ---------- хранилище: облако Telegram, а в обычном браузере - память браузера ----------
+const cloud = tg && tg.initData && tg.isVersionAtLeast("6.9") ? tg.CloudStorage : null;
+const call = run => new Promise((ok, no) => {
+  const t = setTimeout(() => no(new Error("timeout")), 10000);
+  run((e, v) => { clearTimeout(t); e ? no(e) : ok(v); });
+});
+const store = {
+  get: k => cloud ? call(cb => cloud.getItem(k, cb)) : Promise.resolve(localStorage.getItem(k) || ""),
+  set: (k, v) => cloud ? call(cb => cloud.setItem(k, v, cb)) : Promise.resolve(localStorage.setItem(k, v)),
+  clear: keys => cloud ? call(cb => cloud.removeItems(keys, cb)) : Promise.resolve(keys.forEach(k => localStorage.removeItem(k)))
+};
+
+async function hash(text) {
+  const b = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
+  return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, "0")).join("");
+}
+let toastTimer;
+function toast(text) {
+  $("toast").textContent = text; $("toast").style.display = "block";
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => $("toast").style.display = "none", 2500);
+}
+const save = (k, v) => store.set(k, v).then(() => true, () => { toast("Не удалось сохранить, проверь интернет"); return false; });
+
+// ---------- пин-код ----------
+let auth = null, card = 0, hidden = false;
+
+function pinScreen(title, onDone, extra) {
+  let code = "", busy = false;
+  $("app").innerHTML = `<div class="scroll center">
+    <div style="margin-top:20px;font-size:14px;color:#aeb8bd" id="appname"></div>
+    <div style="font-size:30px;margin-top:14px">${icon("lock")}</div>
+    <div style="font-size:18px;font-weight:700;margin-top:8px">${title}</div>
+    <div class="dots" id="dots"><span></span><span></span><span></span><span></span></div>
+    <div class="err" id="err" aria-live="polite"></div>
+    <div class="keys" id="keys"></div><div id="extra"></div></div>`;
+  $("appname").textContent = APP_NAME;
+  const paint = () => [...$("dots").children].forEach((d, i) => d.className = i < code.length ? "on" : "");
+  ["1","2","3","4","5","6","7","8","9","","0","del"].forEach(k => {
+    if (!k) return $("keys").appendChild(document.createElement("span"));
+    const b = document.createElement("button");
+    b.innerHTML = k === "del" ? icon("backspace") : k;
+    if (k === "del") b.setAttribute("aria-label", "Стереть");
+    b.onclick = async () => {
+      if (busy) return;
+      $("err").textContent = "";
+      code = k === "del" ? code.slice(0, -1) : code + k;
+      paint();
+      if (code.length < 4) return;
+      busy = true;
+      const error = await onDone(code);
+      if (error) { code = ""; busy = false; paint(); $("err").textContent = error; }
+    };
+    $("keys").appendChild(b);
+  });
+  if (extra) extra($("extra"));
+}
+
+function createPin(error) {
+  pinScreen("Придумайте пин-код", first => {
+    pinScreen("Повторите пин-код", async second => {
+      if (first !== second) return createPin("Коды не совпали, придумайте заново");
+      secretSetup(first);
+    });
+  });
+  if (error) $("err").textContent = error;
+}
+
+function secretSetup(pin) {
+  $("app").innerHTML = `<div class="scroll">
+    <h2 style="font-size:20px">Секретный вопрос</h2>
+    <p style="font-size:14px;color:#aeb8bd">Поможет, если забудете пин-код.</p>
+    <label for="q">Вопрос</label><input id="q" maxlength="80" placeholder="Например: имя первого учителя">
+    <label for="a">Ответ</label><input id="a" maxlength="40" autocomplete="off">
+    <div class="err" id="err" aria-live="polite"></div>
+    <button class="main" id="ok">Сохранить</button></div>`;
+  $("ok").onclick = async () => {
+    const q = $("q").value.trim(), a = $("a").value.trim().toLowerCase();
+    if (!q || !a) return $("err").textContent = "Заполните вопрос и ответ";
+    $("ok").disabled = true;
+    const salt = String(Math.random()).slice(2);
+    const next = { salt, pin: await hash(salt + pin), q, a: await hash(salt + a) };
+    if (!await save("auth", JSON.stringify(next))) return $("ok").disabled = false;
+    auth = next; home();
+  };
+}
+
+function lock() {
+  pinScreen("Введите пин-код", async code => {
+    if (await hash(auth.salt + code) !== auth.pin) return "Неверный пин-код";
+    home();
+  }, box => {
+    box.innerHTML = `<button class="link">Забыл пин-код</button>`;
+    box.firstChild.onclick = forgot;
+  });
+}
+
+function forgot() {
+  $("app").innerHTML = `<div class="scroll">
+    <h2 style="font-size:20px">Восстановление</h2>
+    <label for="a" id="q"></label><input id="a" maxlength="40" autocomplete="off">
+    <div class="err" id="err" aria-live="polite"></div>
+    <button class="main" id="ok">Придумать новый пин-код</button>
+    <button class="link" id="back">Назад</button>
+    <button class="link" id="reset" style="color:#ff7b7b">Не помню ответ: удалить все данные</button></div>`;
+  $("q").textContent = auth.q;
+  $("back").onclick = lock;
+  $("ok").onclick = async () => {
+    if (await hash(auth.salt + $("a").value.trim().toLowerCase()) !== auth.a) return $("err").textContent = "Ответ не подходит";
+    createPin();
+  };
+  let sure = false;
+  $("reset").onclick = async () => {
+    if (!sure) { sure = true; return $("reset").textContent = "Нажмите ещё раз: всё удалится навсегда"; }
+    try { await store.clear(["auth", "card"]); } catch (e) { return toast("Не удалось удалить, проверь интернет"); }
+    auth = null; card = 0; createPin();
+  };
+}
+
+// ---------- карты ----------
+const P=(d,f,e='')=>`<path d="${d}" fill="${f}" ${e}/>`,R=f=>`<rect width="330" height="206" fill="${f}"/>`,C=(x,y,r,f)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${f}"/>`,L=(d,s,w=1,o=1)=>`<path d="${d}" fill="none" stroke="${s}" stroke-width="${w}" stroke-opacity="${o}" stroke-linecap="round" stroke-linejoin="round"/>`;
+const gr=(id,a,b)=>`<linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient>`+R(`url(#${id})`);
+const camel=(x,y,s)=>`<g transform="translate(${x} ${y}) scale(${s})" fill="#1c1418" stroke="#1c1418" stroke-linecap="round"><path stroke="none" d="M0 8C2 2 7 1 10 3C13 -7 19 -7 22 1C24 4 27 4 29 2L33 -9C34 -12 38 -12 42 -9L41 -7L37 -7L34 6C32 11 28 12 24 12L6 13C3 13 1 11 0 8Z"/><path fill="none" stroke-width="1.6" d="M4 11L3 27M9 12L11 27M23 11L22 27M28 10L31 27M1 7L-2 16"/></g>`;
+const caravan=gr('fd','#3a2b45','#d9896a')+C(248,82,34,'#f6dcc0')+P('M0 138C70 108 120 130 170 142S280 128 330 108V206H0Z','#9c5446')+camel(178,113,.8)+camel(226,108,.95)+camel(130,123,.62)+P('M0 150C60 132 130 140 200 134S300 140 330 150V206H0Z','#6b3438')+P('M0 180C90 148 170 172 220 190S300 190 330 176V206H0Z','#3b1f2a');
+let waves='';for(let y=142;y<206;y+=9)waves+=L(`M0 ${y}q14 -6 27 0t28 0t27 0t28 0t27 0t28 0t27 0t28 0t27 0t28 0t27 0t28 0`,'#bfe0e2',1,.55-(y-142)/160);
+const sail=gr('fs','#0b2a3c','#4d8a93')+C(262,52,22,'#e8f1ee')+C(272,46,20,'#163a4c')+P('M0 134H330V206H0Z','#0f3a4a')+P('M240 46C262 76 276 106 280 126L222 126C236 100 242 72 240 46Z','#eaf2ee')+P('M234 70C224 92 210 112 196 126H232C236 108 237 88 234 70Z','#b9d3d1')+L('M238 40V134','#081c26',2)+P('M184 128C210 138 260 138 296 122L282 144C260 150 220 150 204 144Z','#081c26')+waves;
+const horse=`<g transform="translate(246 104)" fill="#0d141c" stroke="#0d141c" stroke-linecap="round" stroke-linejoin="round"><path stroke="none" d="M0 6C4 -2 14 -1 22 1C27 -3 30 -14 36 -18L37 -23L40 -18C43 -17 49 -10 48 -8L44 -7L39 -11C37 -6 36 6 30 11C22 15 8 14 3 13Z"/><path fill="none" stroke-width="2.2" d="M6 11L2 20L4 31M12 13L14 22L11 31M27 12L30 21L28 31M31 9L40 17L38 26"/><path fill="none" stroke-width="3" d="M1 6C-8 7 -9 18 -14 24"/></g>`;
+const mount=gr('fm','#1b2433','#8796a8')+P('M0 130L58 70L96 108L168 36L232 112L268 80L330 126V206H0Z','#4a596d')+P('M168 36L146 60L160 56L170 68L178 56L192 64ZM58 70L44 85L58 81L68 90L74 86Z','#eef2f6')+P('M0 168L70 130L130 160L200 132L230 136L300 136L330 150V206H0Z','#253042')+horse+P('M0 190L90 166L170 192L260 170L330 188V206H0Z','#141b27');
+const city=R('#10151c')+C(262,70,44,'#e8896a')+L('M0 168H150V130H162V168H176V104L182 96L188 104V168H204V92L214 70V40L217 22L220 40V70L230 92V168H244V118H266V168H276V98Q298 108 298 168H330','#e9eef2',1.4)+L('M0 180H330M20 188H310','#e9eef2',1,.3);
+const marble=R('#e7e6e2')+L('M150 0C190 50 170 80 230 110S280 180 330 190','#6f747a',2.5,.55)+L('M196 66C240 60 260 30 330 26','#6f747a',1,.5)+L('M230 110C220 150 240 170 215 206','#6f747a',1.2,.5)+L('M160 0C205 45 185 85 245 105S300 170 330 172','#9aa0a6',9,.25);
+const st=(x,y,n,u,f)=>{let d=`M${x} ${y-n*u}`;for(let i=0;i<n;i++)d+=`h${u}v${u}`;for(let i=0;i<n;i++)d+=`v${u}h-${u}`;for(let i=0;i<n;i++)d+=`h-${u}v-${u}`;for(let i=0;i<n;i++)d+=`v-${u}h${u}`;return P(d+'Z',f)};
+let carpet=R('#5c1f27')+[[9,'#e9dcc3'],[8,'#1d3450'],[6,'#b0483c'],[5,'#e9dcc3'],[3,'#2f6b60'],[1,'#e9dcc3']].map(([n,f])=>st(258,103,n,9,f)).join('');for(let x=0;x<330;x+=18)carpet+=P(`M${x} 12l9 -8l9 8ZM${x} 194l9 8l9 -8Z`,'#e9dcc3');
+const calli=R('#111417')+'<text x="318" y="150" direction="rtl" text-anchor="start" style="font-size:130px;fill:#e8eaec">بركة</text>'+L('M130 174C200 196 270 150 330 166','#c4473a',3);
+const D=[['Горы и конь',mount],['Караван',caravan],['Парусник',sail],['Город в линиях',city],['Мрамор',marble,1],['Кавказский ковёр',carpet],['Каллиграфия',calli]];
+const money = n => hidden ? "••••" : n.toLocaleString("ru-RU");
+
+function drawCard() {
+  const [name, art, light] = D[card], f = light ? "#14181b" : "#fff";
+  $("card").innerHTML = `<svg viewBox="0 0 330 206" role="img" aria-label="Карта: ${name}"><clipPath id="fc"><rect width="330" height="206" rx="18"/></clipPath><g clip-path="url(#fc)">${art}<text x="22" y="32" style="font-size:13px;font-weight:500;fill:${f}">Основной счёт</text><text x="22" y="108" style="font-size:13px;font-weight:500;fill:${f}">Баланс</text><text x="22" y="140" style="font-size:28px;font-weight:700;fill:${f}">${money(0)} <tspan style="font-size:13px">${CURRENCY}</tspan></text></g></svg>`;
+  [...$("cdots").children].forEach((d, i) => {
+    d.setAttribute("aria-pressed", i === card);
+    d.firstChild.style.background = i === card ? "#fff" : "#4a5258";
+  });
+}
+function setCard(n) {
+  card = (n + D.length) % D.length;
+  drawCard();
+  save("card", String(card));
+}
+
+// ---------- главный экран ----------
+function home() {
+  const month = new Date().toLocaleDateString("ru-RU", { month: "long" });
+  $("app").innerHTML = `<div class="scroll">
+    <div style="display:flex;justify-content:space-between;align-items:center;font-size:15px;font-weight:500;margin-bottom:8px">
+      <span>${month[0].toUpperCase() + month.slice(1)} ${new Date().getFullYear()}</span>
+      <span style="display:flex;font-size:21px"><button id="eye" style="width:44px;height:36px" aria-label="Скрыть суммы"></button><button class="soon" style="width:36px;height:36px" aria-label="Напоминания">${icon("bell")}</button></span></div>
+    <div id="card"></div>
+    <div id="cdots" style="display:flex;justify-content:center"></div>
+    <div style="display:flex;justify-content:space-between;margin-top:8px;font-size:13px;font-weight:500">
+      <div>Доходы<div id="inc" style="font-size:19px;font-weight:700;color:#6fd39a"></div></div>
+      <div style="text-align:right">Расходы<div id="exp" style="font-size:19px;font-weight:700;color:#ff7b7b"></div></div></div>
+    <div style="display:grid;grid-template-columns:repeat(4,1fr);text-align:center;font-size:12px;font-weight:500;padding:18px 0 10px">
+      ${[["arrows-exchange","Перевод"],["target","Цели"],["heart-handshake","Садака"],["dots","Ещё"]].map(([c,l]) => `<button class="soon"><div class="tile">${icon(c)}</div>${l}</button>`).join("")}</div>
+    <div class="center" style="padding:26px 0;border-top:1px solid #353c41;color:#aeb8bd;font-size:14px">Пока нет операций</div></div>
+    <nav><button aria-label="Главная">${icon("home")}</button><button class="soon" style="color:#aeb8bd" aria-label="История">${icon("history")}</button>
+      <button class="soon" aria-label="Добавить операцию" style="width:50px;border-radius:15px;background:#eef1f3;color:#14181b">${icon("plus")}</button>
+      <button class="soon" style="color:#aeb8bd" aria-label="Аналитика">${icon("chart-bar")}</button><button class="soon" style="color:#aeb8bd" aria-label="Настройки">${icon("user")}</button></nav>`;
+
+  D.forEach(([name], i) => {
+    const b = document.createElement("button");
+    b.setAttribute("aria-label", name);
+    b.style.cssText = "width:30px;height:30px;display:flex;align-items:center;justify-content:center";
+    b.innerHTML = `<span style="width:9px;height:9px;border-radius:50%"></span>`;
+    b.onclick = () => setCard(i);
+    $("cdots").appendChild(b);
+  });
+  const sums = () => {
+    $("eye").innerHTML = icon(hidden ? "eye-off" : "eye");
+    $("inc").textContent = hidden ? "••••" : "+" + money(0);
+    $("exp").textContent = money(0);
+    drawCard();
+  };
+  $("eye").onclick = () => { hidden = !hidden; sums(); };
+  document.querySelectorAll(".soon").forEach(b => b.onclick = () => toast("Добавим на следующих шагах"));
+
+  let x = null;
+  $("card").onpointerdown = e => { x = e.clientX; $("card").setPointerCapture(e.pointerId); };
+  $("card").onpointerup = e => {
+    if (x === null) return;
+    const dx = e.clientX - x; x = null;
+    if (Math.abs(dx) > 40) setCard(card + (dx < 0 ? 1 : -1));
+  };
+  $("card").onpointercancel = () => x = null;
+  sums();
+}
+
+// ---------- запуск ----------
+async function start() {
+  $("app").innerHTML = `<div class="scroll center" style="padding-top:40%;color:#aeb8bd">Загрузка…</div>`;
+  try {
+    const saved = await store.get("auth");
+    auth = saved ? JSON.parse(saved) : null;
+    card = (Number(await store.get("card")) || 0) % D.length;
+  } catch (e) {
+    $("app").innerHTML = `<div class="scroll center" style="padding-top:35%"><p>Не получилось загрузить данные. Проверь интернет.</p><button class="main" id="retry">Повторить</button></div>`;
+    $("retry").onclick = start;
+    return;
+  }
+  auth ? lock() : createPin();
+}
+start();
 </script>
 </body>
 </html>
