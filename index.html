@@ -79,7 +79,7 @@ select.wide{display:block;width:100%;height:44px;margin:6px 0 12px}
 html,body{overscroll-behavior:none}
 .scroll{overscroll-behavior:contain}
 .seg{display:flex;position:relative;background:var(--field);border-radius:14px;padding:4px;touch-action:pan-y;user-select:none}
-.seg .pill{position:absolute;top:4px;bottom:4px;left:4px;width:calc((100% - 8px) / var(--n));border-radius:11px;background:var(--bg);transition:transform .42s cubic-bezier(.35,.15,.2,1)}
+.seg .pill{position:absolute;top:4px;bottom:4px;left:4px;width:calc((100% - 8px) / var(--n));border-radius:11px;background:var(--bg);transition:transform .54s cubic-bezier(.4,.1,.2,1)}
 .seg button{position:relative;flex:1;height:40px;font-weight:700}
 .party{position:fixed;inset:0;z-index:8;display:flex;align-items:center;justify-content:center;padding:22px;overflow:hidden;background:rgba(0,0,0,.45);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
 .party>div{position:relative;z-index:1;max-width:400px;max-height:100%;overflow-y:auto;text-align:center;background:var(--bg);color:var(--tx);border:1px solid var(--ln);border-radius:24px;padding:24px 20px}
@@ -220,6 +220,9 @@ const WORDS = {
 "Здесь ближайшие напоминания. Можно включить ежедневное.": ["Бул жерде жакынкы эскертмелер. Күндөлүктү күйгүзсө болот.", "Upcoming reminders are here. You can turn on a daily one.", "هنا التذكيرات القادمة. يمكنك تفعيل تذكير يومي."],
 "Удалённое хранится 21 день. «Выбрать» поможет удалить несколько сразу.": ["Өчүрүлгөндөр 21 күн сакталат. «Тандоо» бир нечесин дароо өчүрөт.", "Deleted items are kept 21 days. Select lets you delete several at once.", "تُحفظ المحذوفات 21 يوماً. «تحديد» يتيح حذف عدة عناصر معاً."],
 "Слишком много попыток. Подожди {t}": ["Аракет өтө көп. {t} күтө тур", "Too many attempts. Wait {t}", "محاولات كثيرة. انتظر {t}"],
+"Добавить без списания": ["Эсептен чыгарбай кошуу", "Add without deducting", "إضافة دون خصم"],
+"Без списания": ["Эсептен чыгарылбаган", "Not deducted", "دون خصم"],
+"Записать без изменения баланса": ["Балансты өзгөртпөй жазуу", "Record without changing balance", "تسجيل دون تغيير الرصيد"],
 "С какого счёта": ["Кайсы эсептен", "From account", "من حساب"],
 "На какой счёт": ["Кайсы эсепке", "To account", "إلى حساب"],
 "Не менять баланс": ["Балансты өзгөртпөө", "Don't change balance", "لا تغير الرصيد"],
@@ -1061,19 +1064,19 @@ const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2
 // ---------- анимации переходов ----------
 const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const FRAMES = {
-  push: [{ transform: "translateX(28px)", opacity: 0 }, { transform: "none", opacity: 1 }],
-  pop: [{ transform: "translateX(-28px)", opacity: 0 }, { transform: "none", opacity: 1 }],
+  push: [{ transform: "translateX(20px)", opacity: 0 }, { transform: "none", opacity: 1 }],
+  pop: [{ transform: "translateX(-20px)", opacity: 0 }, { transform: "none", opacity: 1 }],
   up: [{ transform: "translateY(100%)" }, { transform: "none" }],
   fade: [{ opacity: .3 }, { opacity: 1 }]
 };
 // двигается только содержимое, нижняя панель стоит на месте
-const animate = (kind, ms = 280) => !still && (kind === "up" ? $("app") : $("app").querySelector(".scroll") || $("app")).animate(FRAMES[kind], { duration: kind === "up" ? 520 : ms * 1.55, easing: "cubic-bezier(.35,.15,.2,1)" });
+const animate = (kind, ms = 280) => !still && (kind === "up" ? $("app") : $("app").querySelector(".scroll") || $("app")).animate(FRAMES[kind], { duration: kind === "up" ? 640 : ms * 1.95, easing: "cubic-bezier(.4,.1,.2,1)" });
 function go(kind, render) { if ($("toast").querySelector("button")) hideToast(); render(); animate(kind); }
 let closing = false;
 async function closeSheet() {
   if (closing) return;
   closing = true;
-  const out = !still && $("app").animate([{ transform: "none", opacity: 1 }, { transform: "translateY(60%)", opacity: 0 }], { duration: 320, easing: "cubic-bezier(.4,0,.8,.6)", fill: "forwards" });
+  const out = !still && $("app").animate([{ transform: "none", opacity: 1 }, { transform: "translateY(60%)", opacity: 0 }], { duration: 400, easing: "cubic-bezier(.4,0,.8,.6)", fill: "forwards" });
   if (out) await out.finished;
   returnTo();
   if (out) out.cancel();
@@ -1123,7 +1126,7 @@ const paidFor = k => ((db.sadaka && db.sadaka.paid[k]) || 0) + live().filter(o =
 function relink(o, sign) {
   const debt = o.debt && (db.debts || []).find(d => d.id === o.debt), goal = o.goal && (db.goals || []).find(g => g.id === o.goal);
   if (debt) debt.back = Math.max(0, debt.back + sign * o.sum);
-  if (goal) { goal.have = Math.max(0, goal.have - sign * o.dir * o.sum); goal.locked = Math.max(0, (goal.locked || 0) - sign * o.dir * o.sum); }
+  if (goal) { goal.have = Math.max(0, goal.have - sign * o.dir * o.sum); if (!o.out) goal.locked = Math.max(0, (goal.locked || 0) - sign * o.dir * o.sum); }
 }
 const accName = id => (db.acc.find(a => a.id === id) || { name: "" }).name;
 
@@ -1387,14 +1390,14 @@ function opList(box, list, show, empty) {
     const wrapEl = document.createElement("div");
     wrapEl.className = "op";
     const icons = { e: (db.cats.e.concat(db.gone.e).find(c => c[1] === o.cat) || ["tag"])[0], i: (db.cats.i.concat(db.gone.i).find(c => c[1] === o.cat) || ["tag"])[0], t: "arrows-exchange", d: "cash", g: "target" };
-    if (o.sad) icons.e = "heart-handshake";
-    const sub = o.type === "t" ? `${nm(accName(o.acc))} ${flip() < 0 ? "←" : "→"} ${nm(accName(o.to))}` : nm(accName(o.acc)) + (o.note ? " · " + o.note : "");
+    if (o.sad) icons.e = icons.g = "heart-handshake";
+    const sub = o.type === "t" ? `${nm(accName(o.acc))} ${flip() < 0 ? "←" : "→"} ${nm(accName(o.to))}` : (o.out ? tr("Без списания") : nm(accName(o.acc))) + (o.note ? " · " + o.note : "");
     const color = o.type === "i" ? "var(--gr)" : o.type === "e" ? "var(--red)" : "var(--tx)";
     wrapEl.innerHTML = `<div class="acts"><button data-a="edit">${icon("pencil")}<span>${tr("Изменить")}</span></button><button data-a="del" style="color:var(--red)">${icon("trash")}<span>${tr("Удалить")}</span></button></div>
-      <button class="front">${icon(icons[o.type])}<span style="flex:1;min-width:0"><span style="display:block">${esc(nm(o.cat))}</span><span style="display:block;font-size:12px;color:var(--mu);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(sub)}</span></span><b style="color:${color}">${o.type === "i" || o.dir > 0 ? LRM + "+" : o.type === "e" || o.dir < 0 ? LRM + "−" : ""}${show(o.sum)}</b></button>`;
+      <button class="front">${icon(icons[o.type])}<span style="flex:1;min-width:0"><span style="display:block">${esc(nm(o.cat))}</span><span style="display:block;font-size:12px;color:var(--mu);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(sub)}</span></span><b style="color:${color}">${o.type === "i" || o.dir > 0 || (o.out && !o.sad) ? LRM + "+" : o.type === "e" || o.dir < 0 ? LRM + "−" : ""}${show(o.sum)}</b></button>`;
     const front = wrapEl.querySelector(".front");
     let x = null, y = 0, isOpen = false, moved = false;
-    const set = v => { isOpen = v; front.style.transition = "transform .4s cubic-bezier(.35,.15,.2,1)"; front.style.transform = `translateX(${v ? -160 : 0}px)`; wrapEl.classList.toggle("open", v); if (v) { if (opened && opened !== set) opened(false); opened = set; } };
+    const set = v => { isOpen = v; front.style.transition = "transform .5s cubic-bezier(.4,.1,.2,1)"; front.style.transform = `translateX(${v ? -160 : 0}px)`; wrapEl.classList.toggle("open", v); if (v) { if (opened && opened !== set) opened(false); opened = set; } };
     front.onpointerdown = e => { x = e.clientX; y = e.clientY; moved = false; front.setPointerCapture(e.pointerId); };
     front.onpointermove = e => {
       if (x === null) return;
@@ -1630,18 +1633,20 @@ function plans(tab) {
         <span style="font-size:12px;color:${warn ? "var(--red)" : "var(--mu)"}">${left ? (warn ? icon("alert-triangle") + " " : "") + tr("Вернуть до {d}", { d: dmy(d.date) }) : icon("check") + " " + tr("Долг закрыт")}</span>`);
       if (!inner) return;
       if (left) {
-        inner.innerHTML = numberField("pay", d.my ? tr("Сколько отдал сейчас") : tr("Сколько мне вернули")) + accountField("pa", d.my ? tr("С какого счёта") : tr("На какой счёт"), true);
-        button(inner, tr("Записать"), async () => {
+        inner.innerHTML = numberField("pay", d.my ? tr("Сколько отдал сейчас") : tr("Сколько мне вернули")) + accountField("pa", d.my ? tr("С какого счёта") : tr("На какой счёт"));
+        const pay = async skip => {
           const v = cents($("pay").value || "0");
           if (!(v > 0)) return error(tr("Введите сумму"));
           if (v > left) return error(tr("Это больше остатка: {a}", { a: money(left) }));
-          const acc = $("pa").value;
+          const acc = skip ? "" : $("pa").value;
           if (acc && d.my && balance(acc) < v) return error(tr("На счёте не хватает денег"));
           if (await commit(() => {
             db.debts.find(x => x.id === d.id).back += v;
             if (acc) db.ops.push({ id: newId(), type: "d", dir: d.my ? -1 : 1, sum: v, cat: "Долг", note: d.who, acc, date: today(), debt: d.id });
           })) { openId = null; draw(); }
-        }, true);
+        };
+        button(inner, tr("Записать"), () => pay(false), true);
+        button(inner, tr("Записать без изменения баланса"), () => pay(true));
       }
       if (left) {
         inner.insertAdjacentHTML("beforeend", `<div class="line">${timeField("dtm2", tr("Во сколько напомнить"), d.time)}</div>`);
@@ -1680,6 +1685,15 @@ function plans(tab) {
           db.ops.push({ id: newId(), type: "g", dir: -1, sum: v, cat: "Цель", note: g.name, acc, date: today(), goal: g.id });
         })) { openId = null; draw(); }
       }, true);
+      // деньги, отложенные сразу: счета не трогаем, в «отложено» не входят
+      button(inner, tr("Добавить без списания"), async () => {
+        const v = cents($("top").value || "0");
+        if (!(v > 0)) return error(tr("Введите сумму"));
+        if (await commit(() => {
+          db.goals.find(x => x.id === g.id).have += v;
+          db.ops.push({ id: newId(), type: "g", dir: -1, out: 1, sum: v, cat: "Цель", note: g.name, acc: "", date: today(), goal: g.id });
+        })) { openId = null; draw(); }
+      });
       if (g.locked > 0) inner.insertAdjacentHTML("beforeend", `<div class="line">${accountField("gr", tr("При удалении вернуть {a} на счёт", { a: money(g.locked) }))}</div>`);
       remover(inner, "goals", g.id, () => {
         if (g.locked > 0) db.ops.push({ id: newId(), type: "g", dir: 1, sum: g.locked, cat: "Цель", note: g.name, acc: $("gr").value, date: today(), goal: g.id });
@@ -1714,13 +1728,17 @@ function plans(tab) {
       <span style="display:block;font-size:12px;color:var(--mu);margin-top:4px">${data.target ? tr("Нажми, чтобы отметить садака") : tr("Нажми, чтобы поставить цель на месяц")}</span>`);
     if (way && data.target) {
       way.innerHTML = numberField("sv", tr("Отдал садака")) + accountField("sa", tr("С какого счёта"));
-      button(way, tr("Отметить"), async () => {
+      const give = async skip => {
         const v = cents($("sv").value || "0");
         if (!(v > 0)) return error(tr("Введите сумму"));
         const turn = data.turn || 0;
-        const acc = $("sa").value;
-        if (await change(x => { x.turn = turn + 1; db.ops.push({ id: newId(), type: "e", sum: v, cat: "Садака", acc, date: today(), note: "", sad: key(0) }); })) { openId = null; draw(); celebrate(turn); }
-      }, true);
+        const op = { id: newId(), type: "e", sum: v, cat: "Садака", acc: $("sa").value, date: today(), note: "", sad: key(0) };
+        // без списания: в отметки садаки идёт, а счета и расходы не трогает
+        if (skip) Object.assign(op, { type: "g", dir: -1, out: 1, acc: "" });
+        if (await change(x => { x.turn = turn + 1; db.ops.push(op); })) { openId = null; draw(); celebrate(turn); }
+      };
+      button(way, tr("Отметить"), () => give(false), true);
+      button(way, tr("Добавить без списания"), () => give(true));
     } else if (way) {
       way.innerHTML = numberField("st", tr("Цель в месяц") + ", " + prefs.currency) + `<div style="font-size:12px;color:var(--mu);margin-bottom:8px">${tr("Потом цель меняется в настройках.")}</div>`;
       button(way, tr("Сохранить цель"), async () => {
@@ -1758,7 +1776,7 @@ function plans(tab) {
 }
 
 // ---------- переключатель с плавным скольжением и свайпом ----------
-const slideIn = (el, dir) => !still && el.animate([{ transform: `translateX(${dir * 36 * flip()}px)`, opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 440, easing: "cubic-bezier(.35,.15,.2,1)" });
+const slideIn = (el, dir) => !still && el.animate([{ transform: `translateX(${dir * 26 * flip()}px)`, opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 560, easing: "cubic-bezier(.4,.1,.2,1)" });
 function segmented(box, items, value, pick) {
   let index = items.findIndex(x => x[0] === value), startX = null, swiped = false;
   box.className = "seg";
@@ -1874,7 +1892,7 @@ function tables() {
   const kind = { e: tr("Расход"), i: tr("Доход"), t: tr("Перевод"), d: tr("Долг"), g: tr("Цель") };
   const list = live().sort((a, b) => a.date.localeCompare(b.date));
   const ops = [[tr("Дата"), tr("Тип"), tr("Категория"), tr("Счёт"), tr("Куда"), tr("Сумма"), tr("Валюта"), tr("Комментарий")]];
-  list.forEach(o => ops.push([o.date.split("-").reverse().join("."), kind[o.type], nm(o.cat), nm(accName(o.acc)), o.to ? nm(accName(o.to)) : "", (o.dir || 1) * o.sum / 100, prefs.currency, o.note || ""]));
+  list.forEach(o => ops.push([o.date.split("-").reverse().join("."), kind[o.sad ? "e" : o.type], nm(o.cat), o.out ? tr("Без списания") : nm(accName(o.acc)), o.to ? nm(accName(o.to)) : "", (o.dir || 1) * o.sum / 100, prefs.currency, o.note || ""]));
   const sums = {};
   list.filter(o => o.type === "i" || o.type === "e").forEach(o => {
     const d = new Date(o.date + "T00:00");
@@ -2281,7 +2299,7 @@ function home() {
   const box = $("card");
   const lift = (v, smooth) => {
     const t = $("track"); if (!t) return;
-    t.style.transition = smooth ? "transform .38s cubic-bezier(.35,.15,.2,1), opacity .38s cubic-bezier(.35,.15,.2,1)" : "none";
+    t.style.transition = smooth ? "transform .46s cubic-bezier(.4,.1,.2,1), opacity .46s cubic-bezier(.4,.1,.2,1)" : "none";
     t.style.transform = `translateY(${v}px)`;
     t.style.opacity = String(1 - Math.min(Math.abs(v) / 260, 1));
   };
@@ -2298,8 +2316,8 @@ function home() {
         box.getBoundingClientRect();
         lift(0, true);
       }
-      setTimeout(() => sliding = false, 400);
-    }, 320);
+      setTimeout(() => sliding = false, 480);
+    }, 390);
   };
   box.onpointerdown = e => { if (sliding) return; x = e.clientX; y = e.clientY; axis = ""; box.setPointerCapture(e.pointerId); };
   box.onpointermove = e => {
