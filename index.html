@@ -94,7 +94,9 @@ html,body{overscroll-behavior:none}
 .two{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));column-gap:8px}.two input{min-width:0}
 .line{border-top:1px solid var(--ln);margin-top:12px;padding-top:12px}
 input[type=date],input[type=time]{-webkit-appearance:none;appearance:none;display:block;min-width:0;max-width:100%;text-align:start}
-input::-webkit-date-and-time-value{text-align:start;margin:0;min-height:1.4em}
+input::-webkit-date-and-time-value{text-align:start;margin:0;min-height:22px;line-height:22px}
+input[type=date],input[type=time]{height:44px;padding-top:10px;padding-bottom:10px;line-height:22px}
+.row input[type=date],.row input[type=time]{height:38px;padding-top:7px;padding-bottom:7px}
 .two{align-items:end}.two>div{min-width:0}
 .row input[type=time],.row input[type=date]{flex:none}
 .foot{position:relative;z-index:1;flex:none;padding:10px 18px calc(10px + var(--bottom));background:var(--bg);border-top:1px solid var(--ln)}
