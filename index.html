@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Финансы</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+  body { margin:0; min-height:100vh; display:flex; align-items:center; justify-content:center;
+         background:#15181b; color:#f4f5f6; font-family:system-ui,sans-serif; text-align:center; }
+  h1 { font-size:28px; }
+</style>
+</head>
+<body>
+<div>
+  <h1 id="name"></h1>
+  <p>Всё работает!</p>
+</div>
+<script>
+  const APP_NAME = "Мои финансы"; // название меняется только здесь
+  document.getElementById("name").textContent = APP_NAME;
+  document.title = APP_NAME;
+  window.Telegram?.WebApp?.ready();
+  window.Telegram?.WebApp?.expand();
+</script>
+</body>
+</html>
