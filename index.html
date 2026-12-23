@@ -91,6 +91,15 @@ html,body{overscroll-behavior:none}
 .row{display:flex;align-items:center;gap:10px;min-height:54px;border-bottom:1px solid var(--ln);font-size:14px;font-weight:500;width:100%;text-align:left}
 .row i{font-size:20px}.row label,.row .grow{flex:1}.row select,.row input{width:150px;margin:0;height:38px}
 .note{font-size:12px;color:var(--mu);margin-top:6px}
+#toast{white-space:normal;width:max-content;max-width:90vw;text-align:center;z-index:9}
+[dir=rtl] .ti-chevron-left,[dir=rtl] .ti-chevron-right{transform:scaleX(-1)}
+[dir=rtl] .seg .pill{left:auto;right:4px}
+[dir=rtl] .op{direction:ltr}
+[dir=rtl] .op .front,[dir=rtl] .op .acts button{direction:rtl;text-align:right}
+[dir=rtl] .op .acts button{text-align:center}
+[dir=rtl] .row,[dir=rtl] .box>button[aria-expanded]{text-align:right!important}
+.keys,.pad,.dots,#card{direction:ltr}
+[dir=rtl] .total{direction:rtl}
 .box>button[aria-expanded]::after{content:"";display:block;width:8px;height:8px;margin:6px auto 4px;border:solid var(--mu);border-width:0 2px 2px 0;transform:rotate(45deg)}
 .box>button[aria-expanded="true"]::after{margin:10px auto 0;transform:rotate(225deg)}
 </style>
@@ -108,7 +117,261 @@ const THEMES = {
   light: ["Светлая", {bg:"#f2f3f4",tx:"#14181b",field:"#ffffff",ln:"#c9ced2",mu:"#4f5a61",tile:"#ffffff",gr:"#146c43",red:"#b3261e",yellow:"#8a5a00"}],
   sand: ["Песок", {bg:"#bfa47a",tx:"#231b0f",field:"#cdb58d",ln:"#8d744d",mu:"#3f3320",tile:"#cdb58d",gr:"#0d4a2a",red:"#8a100c",yellow:"#5c3d00"}]
 };
-let prefs = { currency: "USD", theme: "graphite", monthStart: 1, tapHide: true };
+let prefs = { lang: "ru", currency: "USD", theme: "graphite", monthStart: 1, tapHide: true };
+
+// ---------- языки: русская фраза -> [кыргызча, english, العربية] ----------
+const LANGS = [["ru","Русский"],["ky","Кыргызча"],["en","English"],["ar","العربية"]];
+const WORDS = {
+"Не удалось сохранить": ["Сактоо мүмкүн болгон жок", "Could not save", "تعذر الحفظ"],
+"Всё отправлено в облако": ["Баары булутка жөнөтүлдү", "Everything is synced", "تمت مزامنة كل شيء"],
+"Сохранено на телефоне, отправится при связи": ["Телефонго сакталды, байланыш болгондо жөнөтүлөт", "Saved on the phone, will sync when online", "حُفظ على الهاتف وسيُرسل عند الاتصال"],
+"Назад": ["Артка", "Back", "رجوع"],
+"Стереть": ["Өчүрүү", "Delete", "مسح"],
+"Придумайте пин-код": ["Пин-код ойлоп табыңыз", "Create a PIN", "أنشئ رمز PIN"],
+"Повторите пин-код": ["Пин-кодду кайталаңыз", "Repeat the PIN", "أعد إدخال الرمز"],
+"Коды не совпали, придумайте заново": ["Коддор дал келген жок, кайра ойлоп табыңыз", "PINs don't match, try again", "الرمزان غير متطابقين، حاول من جديد"],
+"Секретный вопрос": ["Жашыруун суроо", "Secret question", "سؤال سري"],
+"Поможет, если забудете пин-код.": ["Пин-кодду унутсаңыз жардам берет.", "Helps if you forget your PIN.", "يساعدك إذا نسيت الرمز."],
+"Вопрос": ["Суроо", "Question", "السؤال"],
+"Например: имя первого учителя": ["Мисалы: биринчи мугалимдин аты", "E.g. your first teacher's name", "مثلاً: اسم معلمك الأول"],
+"Ответ": ["Жооп", "Answer", "الجواب"],
+"Сохранить": ["Сактоо", "Save", "حفظ"],
+"Заполните вопрос и ответ": ["Суроо менен жоопту толтуруңуз", "Fill in the question and answer", "أدخل السؤال والجواب"],
+"Введите пин-код": ["Пин-кодду киргизиңиз", "Enter your PIN", "أدخل الرمز"],
+"Неверный пин-код": ["Пин-код туура эмес", "Wrong PIN", "الرمز غير صحيح"],
+"Забыл пин-код": ["Пин-кодду унуттум", "Forgot PIN", "نسيت الرمز"],
+"Восстановление": ["Калыбына келтирүү", "Recovery", "استعادة"],
+"Придумать новый пин-код": ["Жаңы пин-код ойлоп табуу", "Create a new PIN", "إنشاء رمز جديد"],
+"Не помню ответ: удалить все данные": ["Жоопту эстей албайм: бардык маалыматты өчүрүү", "I don't remember: erase all data", "لا أذكر الجواب: حذف كل البيانات"],
+"Ответ не подходит": ["Жооп туура эмес", "Wrong answer", "الجواب غير صحيح"],
+"Нажмите ещё раз: всё удалится навсегда": ["Дагы бир басыңыз: баары биротоло өчөт", "Tap again: everything will be erased", "اضغط مرة أخرى: سيُحذف كل شيء نهائياً"],
+"Не удалось удалить, проверь интернет": ["Өчүрүү мүмкүн болгон жок, интернетти текшер", "Could not erase, check your internet", "تعذر الحذف، تحقق من الإنترنت"],
+"Карта": ["Карта", "Card", "البطاقة"],
+"Баланс": ["Баланс", "Balance", "الرصيد"],
+"Всего": ["Бардыгы", "Total", "الإجمالي"],
+"Горы и конь": ["Тоолор жана ат", "Mountains & horse", "الجبال والحصان"],
+"Караван": ["Кербен", "Caravan", "القافلة"],
+"Парусник": ["Желкендүү кеме", "Sailboat", "المركب الشراعي"],
+"Город в линиях": ["Сызыктагы шаар", "Line city", "مدينة الخطوط"],
+"Мрамор": ["Мрамор", "Marble", "الرخام"],
+"Кавказский ковёр": ["Кавказ килеми", "Caucasian rug", "السجادة القوقازية"],
+"Каллиграфия": ["Каллиграфия", "Calligraphy", "الخط العربي"],
+"Графит": ["Графит", "Graphite", "غرافيت"],
+"Светлая": ["Жарык", "Light", "فاتح"],
+"Песок": ["Кум", "Sand", "رملي"],
+"Основной счёт": ["Негизги эсеп", "Main account", "الحساب الرئيسي"],
+"Дом": ["Үй", "Home", "المنزل"],
+"Машина": ["Унаа", "Car", "السيارة"],
+"Еда": ["Тамак", "Food", "الطعام"],
+"Ресторан": ["Ресторан", "Restaurant", "مطعم"],
+"Бизнес": ["Бизнес", "Business", "الأعمال"],
+"Инвестиции": ["Инвестиция", "Investments", "الاستثمارات"],
+"Аренда": ["Ижара", "Rent", "الإيجار"],
+"Дизайн карты": ["Картанын дизайны", "Card design", "تصميم البطاقة"],
+"Изменить операцию": ["Операцияны өзгөртүү", "Edit operation", "تعديل العملية"],
+"Новая операция": ["Жаңы операция", "New operation", "عملية جديدة"],
+"Категория": ["Категория", "Category", "الفئة"],
+"Счёт": ["Эсеп", "Account", "الحساب"],
+"Дата": ["Күнү", "Date", "التاريخ"],
+"Комментарий": ["Түшүндүрмө", "Note", "ملاحظة"],
+"Расход": ["Чыгаша", "Expense", "مصروف"],
+"Доход": ["Киреше", "Income", "دخل"],
+"Новая категория": ["Жаңы категория", "New category", "فئة جديدة"],
+"Закрыть": ["Жабуу", "Close", "إغلاق"],
+"Название": ["Аталышы", "Name", "الاسم"],
+"Добавить": ["Кошуу", "Add", "إضافة"],
+"Введите название": ["Аталышын жазыңыз", "Enter a name", "أدخل الاسم"],
+"Такая категория уже есть": ["Мындай категория бар", "This category already exists", "هذه الفئة موجودة"],
+"Своё": ["Өзүмдүкү", "Custom", "مخصص"],
+"Готово": ["Даяр", "Done", "تم"],
+"Изменить": ["Өзгөртүү", "Edit", "تعديل"],
+"Вернуть удалённые": ["Өчүрүлгөндөрдү кайтаруу", "Restore deleted", "استعادة المحذوفة"],
+"Введите сумму больше нуля": ["Нөлдөн чоң сумма киргизиңиз", "Enter an amount above zero", "أدخل مبلغاً أكبر من صفر"],
+"Выберите категорию": ["Категорияны тандаңыз", "Choose a category", "اختر الفئة"],
+"Выберите дату": ["Күнүн тандаңыз", "Choose a date", "اختر التاريخ"],
+"Счета и банки": ["Эсептер жана банктар", "Accounts & banks", "الحسابات والبنوك"],
+"Общий баланс": ["Жалпы баланс", "Total balance", "الرصيد الإجمالي"],
+"Перевод": ["Которуу", "Transfer", "تحويل"],
+"Новый счёт": ["Жаңы эсеп", "New account", "حساب جديد"],
+"Потрачено за месяц": ["Айдагы чыгым", "Spent this month", "المصروف هذا الشهر"],
+"Трат пока нет": ["Азырынча чыгым жок", "No spending yet", "لا مصروفات بعد"],
+"Изменить счёт": ["Эсепти өзгөртүү", "Edit account", "تعديل الحساب"],
+"Название банка или счёта": ["Банктын же эсептин аталышы", "Bank or account name", "اسم البنك أو الحساب"],
+"Начальный остаток": ["Баштапкы калдык", "Opening balance", "الرصيد الافتتاحي"],
+"Добавить счёт": ["Эсеп кошуу", "Add account", "إضافة الحساب"],
+"Сначала добавь второй счёт": ["Алгач экинчи эсепти кош", "Add a second account first", "أضف حساباً ثانياً أولاً"],
+"Откуда": ["Кайдан", "From", "من"],
+"Куда": ["Кайда", "To", "إلى"],
+"Сумма": ["Сумма", "Amount", "المبلغ"],
+"Перевести": ["Которуу", "Transfer", "حوّل"],
+"Выберите разные счета": ["Ар башка эсептерди тандаңыз", "Choose two different accounts", "اختر حسابين مختلفين"],
+"Введите сумму": ["Сумманы киргизиңиз", "Enter an amount", "أدخل المبلغ"],
+"На счёте не хватает денег": ["Эсепте акча жетишсиз", "Not enough money in the account", "الرصيد غير كافٍ"],
+"Перевод сохранён": ["Которуу сакталды", "Transfer saved", "تم حفظ التحويل"],
+"Сегодня": ["Бүгүн", "Today", "اليوم"],
+"Удалить": ["Өчүрүү", "Delete", "حذف"],
+"Удалено в корзину на 21 день": ["21 күнгө себетке салынды", "Moved to trash for 21 days", "نُقل إلى المحذوفات لمدة 21 يوماً"],
+"История и аналитика": ["Тарых жана талдоо", "History & analytics", "السجل والتحليل"],
+"Предыдущий месяц": ["Мурунку ай", "Previous month", "الشهر السابق"],
+"Следующий месяц": ["Кийинки ай", "Next month", "الشهر التالي"],
+"Поиск по слову или сумме": ["Сөз же сумма боюнча издөө", "Search by word or amount", "ابحث بكلمة أو مبلغ"],
+"Поиск": ["Издөө", "Search", "بحث"],
+"Все счета": ["Бардык эсептер", "All accounts", "كل الحسابات"],
+"Все категории": ["Бардык категориялар", "All categories", "كل الفئات"],
+"Ничего не найдено": ["Эч нерсе табылган жок", "Nothing found", "لا نتائج"],
+"За этот месяц операций нет": ["Бул айда операция жок", "No operations this month", "لا عمليات هذا الشهر"],
+"Доходы": ["Кирешелер", "Income", "الدخل"],
+"Расходы": ["Чыгашалар", "Expenses", "المصروفات"],
+"Куда ушли деньги, {cur}. Проценты показывают, сколько лимита уже потрачено.": ["Акча кайда кетти, {cur}. Пайыз лимиттин канчасы жумшалганын көрсөтөт.", "Where the money went, {cur}. Percentages show how much of the limit is used.", "أين ذهب المال، {cur}. النسبة تبين المستهلك من الحد."],
+"Потрачено {a} из {b}": ["{b} ичинен {a} жумшалды", "Spent {a} of {b}", "صُرف {a} من {b}"],
+", превышено на {a}": [", {a} ашып кетти", ", over by {a}", "، تجاوز بمقدار {a}"],
+"{p}% всех расходов · нажми, чтобы задать лимит": ["бардык чыгашанын {p}% · лимит коюу үчүн бас", "{p}% of all expenses · tap to set a limit", "{p}% من المصروفات · اضغط لتحديد حد"],
+"Лимит": ["Лимит", "Limit", "الحد"],
+"Лимит в месяц (пусто - без лимита)": ["Айлык лимит (бош - лимитсиз)", "Monthly limit (empty - no limit)", "الحد الشهري (فارغ - بلا حد)"],
+"Сохранить лимит": ["Лимитти сактоо", "Save limit", "حفظ الحد"],
+"История": ["Тарых", "History", "السجل"],
+"Аналитика": ["Талдоо", "Analytics", "التحليل"],
+"Долги": ["Карыздар", "Debts", "الديون"],
+"Цели": ["Максаттар", "Goals", "الأهداف"],
+"Садака и закят": ["Садака жана зекет", "Sadaqah & zakat", "الصدقة والزكاة"],
+"Нажмите ещё раз, чтобы удалить": ["Өчүрүү үчүн дагы бир басыңыз", "Tap again to delete", "اضغط مرة أخرى للحذف"],
+"Я должен": ["Мен карызмын", "I owe", "عليّ"],
+"Мне должен": ["Мага карыз", "Owes me", "لي عند"],
+"Отдал": ["Бердим", "Paid", "دفعت"],
+"Вернули": ["Кайтарышты", "Returned", "أُعيد"],
+"Осталось": ["Калды", "Left", "المتبقي"],
+"Вернуть до {d}": ["{d} чейин кайтаруу", "Due {d}", "السداد قبل {d}"],
+"Долг закрыт": ["Карыз жабылды", "Debt settled", "سُدد الدين"],
+"Сколько отдал сейчас": ["Азыр канча бердиң", "How much did you pay now", "كم دفعت الآن"],
+"Сколько мне вернули": ["Мага канча кайтарышты", "How much was returned", "كم أُعيد إليك"],
+"Записать": ["Жазуу", "Record", "تسجيل"],
+"Это больше остатка: {a}": ["Бул калдыктан көп: {a}", "More than what's left: {a}", "أكثر من المتبقي: {a}"],
+"Новый долг": ["Жаңы карыз", "New debt", "دين جديد"],
+"Тип": ["Түрү", "Type", "النوع"],
+"Мне должны": ["Мага карыз", "Owed to me", "ديون لي"],
+"Имя": ["Аты", "Name", "الاسم"],
+"Дата возврата": ["Кайтаруу күнү", "Due date", "تاريخ السداد"],
+"Напомнить": ["Эскертүү", "Remind", "تذكير"],
+"В этот день": ["Ошол күнү", "On the day", "في اليوم نفسه"],
+"За день": ["Бир күн мурун", "1 day before", "قبل يوم"],
+"За 3 дня": ["3 күн мурун", "3 days before", "قبل 3 أيام"],
+"За неделю": ["Бир жума мурун", "1 week before", "قبل أسبوع"],
+"Заполните имя, сумму и дату": ["Атын, сумманы жана күнүн толтуруңуз", "Fill in name, amount and date", "أدخل الاسم والمبلغ والتاريخ"],
+"{a} из {b} {cur}": ["{b} {cur} ичинен {a}", "{a} of {b} {cur}", "{a} من {b} {cur}"],
+"Пополнить": ["Толуктоо", "Top up", "إضافة مبلغ"],
+"Новая цель": ["Жаңы максат", "New goal", "هدف جديد"],
+"Нужная сумма": ["Керектүү сумма", "Target amount", "المبلغ المطلوب"],
+"Создать": ["Түзүү", "Create", "إنشاء"],
+"Заполните название и сумму": ["Аталышы менен сумманы толтуруңуз", "Fill in name and amount", "أدخل الاسم والمبلغ"],
+"Мой путь садаки": ["Менин садака жолум", "My sadaqah path", "طريق صدقتي"],
+"Цель этого месяца выполнена": ["Бул айдын максаты аткарылды", "This month's goal is reached", "تحقق هدف هذا الشهر"],
+"Путь этого месяца пройден на {p}%": ["Бул айдын жолу {p}% өтүлдү", "This month's path: {p}% done", "أُنجز {p}% من طريق هذا الشهر"],
+"Нажми, чтобы отметить садака": ["Садаканы белгилөө үчүн бас", "Tap to record sadaqah", "اضغط لتسجيل الصدقة"],
+"Нажми, чтобы поставить цель на месяц": ["Айлык максат коюу үчүн бас", "Tap to set a monthly goal", "اضغط لتحديد هدف شهري"],
+"Отдал садака": ["Садака бердим", "Sadaqah given", "الصدقة المدفوعة"],
+"Отметить": ["Белгилөө", "Record", "سجّل"],
+"Цель в месяц": ["Айлык максат", "Monthly goal", "الهدف الشهري"],
+"Потом цель меняется в настройках.": ["Кийин максат жөндөөлөрдөн өзгөртүлөт.", "You can change it later in settings.", "يمكن تغييره لاحقاً من الإعدادات."],
+"Сохранить цель": ["Максатты сактоо", "Save goal", "حفظ الهدف"],
+"Закят": ["Зекет", "Zakat", "الزكاة"],
+"Пора рассчитать закят": ["Зекетти эсептөө убагы келди", "Time to calculate zakat", "حان وقت حساب الزكاة"],
+"Нажми, чтобы посчитать": ["Эсептөө үчүн бас", "Tap to calculate", "اضغط للحساب"],
+"Накопления": ["Топтогон акча", "Savings", "المدخرات"],
+"Нисаб сегодня (цена 85 г золота)": ["Бүгүнкү нисаб (85 г алтындын баасы)", "Nisab today (price of 85 g of gold)", "النصاب اليوم (قيمة 85 غ ذهب)"],
+"Посчитать": ["Эсептөө", "Calculate", "احسب"],
+"Введите накопления и нисаб": ["Топтогон акча менен нисабды киргизиңиз", "Enter savings and nisab", "أدخل المدخرات والنصاب"],
+"Закят: {a} {cur}, если нисаб держится лунный год": ["Зекет: {a} {cur}, эгер нисаб бир ай жылы сакталса", "Zakat: {a} {cur}, if above nisab for a lunar year", "الزكاة: {a} {cur} إذا حال الحول على النصاب"],
+"Меньше нисаба, закят не обязателен": ["Нисабга жетпейт, зекет парз эмес", "Below nisab, zakat is not due", "أقل من النصاب، لا تجب الزكاة"],
+"Напомнить о расчёте": ["Эсептөөнү эскертүү", "Remind me to calculate", "ذكرني بالحساب"],
+"Пересчитать суммы из {from} в {to}": ["Суммаларды {from} валютасынан {to} валютасына которуу", "Convert amounts from {from} to {to}", "تحويل المبالغ من {from} إلى {to}"],
+"Курс биржи на {d}.": ["{d} күнкү биржа курсу.", "Market rate as of {d}.", "سعر السوق بتاريخ {d}."],
+"Курс биржи не загрузился, можно ввести свой.": ["Биржа курсу жүктөлгөн жок, өзүңдүкүн киргизсе болот.", "Market rate didn't load, you can enter your own.", "تعذر تحميل سعر السوق، يمكنك إدخال سعرك."],
+"По курсу биржи": ["Биржа курсу менен", "Market rate", "بسعر السوق"],
+"По своему курсу": ["Өз курсум менен", "My own rate", "بسعري الخاص"],
+"Свой курс: 1 {a} = сколько {b}?": ["Өз курсуң: 1 {a} = канча {b}?", "Your rate: 1 {a} = how many {b}?", "سعرك: 1 {a} = كم {b}؟"],
+"Курс": ["Курс", "Rate", "السعر"],
+"Дальше": ["Андан ары", "Next", "التالي"],
+"Курс не введён": ["Курс киргизилген жок", "No rate entered", "لم تدخل السعر"],
+"Точно пересчитать все суммы в {to}?": ["Бардык суммаларды {to} валютасына чын эле которосуңбу?", "Convert all amounts to {to}?", "هل تريد تحويل كل المبالغ إلى {to}؟"],
+"Твой курс": ["Сенин курсуң", "Your rate", "سعرك"],
+"Курс биржи": ["Биржа курсу", "Market rate", "سعر السوق"],
+"Да, пересчитать": ["Ооба, которуу", "Yes, convert", "نعم، حوّل"],
+"Отмена": ["Жокко чыгаруу", "Cancel", "إلغاء"],
+"Корзина": ["Себет", "Trash", "المحذوفات"],
+"Корзина пустая": ["Себет бош", "Trash is empty", "لا توجد محذوفات"],
+"осталось дней: {n}": ["{n} күн калды", "{n} days left", "بقي {n} يوماً"],
+"Восстановить": ["Калыбына келтирүү", "Restore", "استعادة"],
+"Удалить навсегда": ["Биротоло өчүрүү", "Delete forever", "حذف نهائي"],
+"Восстановлено": ["Калыбына келтирилди", "Restored", "تمت الاستعادة"],
+"Точно удалить?": ["Чын эле өчүрөсүңбү?", "Really delete?", "تأكيد الحذف؟"],
+"Садака отмечена": ["Садака белгиленди", "Sadaqah recorded", "سُجلت الصدقة"],
+"Настройки": ["Жөндөөлөр", "Settings", "الإعدادات"],
+"Язык": ["Тил", "Language", "اللغة"],
+"Валюта": ["Валюта", "Currency", "العملة"],
+"Тема": ["Тема", "Theme", "المظهر"],
+"Выбрать дизайн": ["Дизайн тандоо", "Choose", "اختيار"],
+"Начало месяца, число": ["Айдын башталыш күнү", "Month starts on day", "يبدأ الشهر يوم"],
+"Цель садака в месяц": ["Айлык садака максаты", "Monthly sadaqah goal", "هدف الصدقة الشهري"],
+"Скрывать суммы нажатием": ["Басканда сумманы жашыруу", "Tap to hide amounts", "إخفاء المبالغ باللمس"],
+"Сменить пин-код": ["Пин-кодду алмаштыруу", "Change PIN", "تغيير الرمز"],
+"Всё это можно изменить позже.": ["Мунун баарын кийин өзгөртсө болот.", "You can change all of this later.", "يمكنك تغيير كل هذا لاحقاً."],
+"Продолжить": ["Улантуу", "Continue", "متابعة"],
+"Вкл": ["Күйүк", "On", "مفعّل"],
+"Выкл": ["Өчүк", "Off", "متوقف"],
+"Цель сохранена": ["Максат сакталды", "Goal saved", "تم حفظ الهدف"],
+"Главная": ["Башкы бет", "Home", "الرئيسية"],
+"Добавить операцию": ["Операция кошуу", "Add operation", "إضافة عملية"],
+"Добавим на следующих шагах": ["Кийинки кадамдарда кошобуз", "Coming later", "سنضيفه لاحقاً"],
+"Скрыть суммы": ["Сумманы жашыруу", "Hide amounts", "إخفاء المبالغ"],
+"Напоминания": ["Эскертмелер", "Reminders", "التذكيرات"],
+"Садака": ["Садака", "Sadaqah", "الصدقة"],
+"Ещё": ["Дагы", "More", "المزيد"],
+"Пока нет операций": ["Азырынча операция жок", "No operations yet", "لا عمليات بعد"],
+"Добавь ещё один счёт в разделе «Ещё»": ["«Дагы» бөлүмүнөн дагы бир эсеп кош", "Add another account under “More”", "أضف حساباً آخر من «المزيد»"],
+"Загрузка…": ["Жүктөлүүдө…", "Loading…", "جارٍ التحميل…"],
+"Не получилось загрузить данные. Проверь интернет.": ["Маалымат жүктөлгөн жок. Интернетти текшер.", "Couldn't load data. Check your internet.", "تعذر تحميل البيانات. تحقق من الإنترنت."],
+"Повторить": ["Кайталоо", "Retry", "إعادة المحاولة"],
+"Итог месяца": ["Айдын жыйынтыгы", "Month summary", "ملخص الشهر"],
+"Остаток за месяц": ["Айдан калганы", "Left over this month", "الباقي هذا الشهر"],
+"Расходы на {p}% больше, чем в прошлом месяце": ["Чыгаша өткөн айга караганда {p}% көп", "Spending is {p}% higher than last month", "المصروفات أعلى بنسبة {p}% من الشهر الماضي"],
+"Расходы на {p}% меньше, чем в прошлом месяце": ["Чыгаша өткөн айга караганда {p}% аз", "Spending is {p}% lower than last month", "المصروفات أقل بنسبة {p}% من الشهر الماضي"],
+"Расходы такие же, как в прошлом месяце": ["Чыгаша өткөн айдагыдай", "Spending is the same as last month", "المصروفات مثل الشهر الماضي"],
+"Больше всего": ["Эң көп", "Top category", "الأكثر صرفاً"],
+"Операций": ["Операциялар", "Operations", "العمليات"],
+"Выгрузка в Excel": ["Excelге чыгаруу", "Export to Excel", "تصدير إلى Excel"],
+"Сохранить файл Excel": ["Excel файлын сактоо", "Save Excel file", "حفظ ملف Excel"],
+"Скопировать таблицу": ["Таблицаны көчүрүү", "Copy table", "نسخ الجدول"],
+"Если файл не сохранился, скопируй таблицу и вставь её в Excel или Google Таблицы.": ["Файл сакталбаса, таблицаны көчүрүп, Excel же Google Таблицага чапта.", "If the file didn't save, copy the table and paste it into Excel or Google Sheets.", "إذا لم يُحفظ الملف، انسخ الجدول والصقه في Excel أو Google Sheets."],
+"Таблица скопирована": ["Таблица көчүрүлдү", "Table copied", "تم نسخ الجدول"],
+"Не удалось скопировать": ["Көчүрүү мүмкүн болгон жок", "Could not copy", "تعذر النسخ"],
+"Пока нечего выгружать": ["Азырынча чыгара турган эч нерсе жок", "Nothing to export yet", "لا يوجد ما يُصدَّر"],
+"Операции": ["Операциялар", "Operations", "العمليات"],
+"Месяцы": ["Айлар", "Months", "الأشهر"],
+"Месяц": ["Ай", "Month", "الشهر"],
+"Разница": ["Айырма", "Difference", "الفرق"]
+};
+const li = () => ["ky","en","ar"].indexOf(prefs.lang);
+const tr = (s, vars) => {
+  let out = li() < 0 || !WORDS[s] ? s : WORDS[s][li()];
+  for (const k in vars) out = out.split("{" + k + "}").join(vars[k]);
+  return out;
+};
+// названия счетов и категорий по умолчанию переводим только при показе, в данных они не меняются
+const DEFAULT_NAMES = ["Основной счёт","Дом","Машина","Еда","Ресторан","Бизнес","Инвестиции","Аренда","Перевод"];
+const nm = s => DEFAULT_NAMES.includes(s) ? tr(s) : s;
+const MONTHS = {
+  ru: "январь февраль март апрель май июнь июль август сентябрь октябрь ноябрь декабрь".split(" "),
+  ky: "январь февраль март апрель май июнь июль август сентябрь октябрь ноябрь декабрь".split(" "),
+  en: "January February March April May June July August September October November December".split(" "),
+  ar: "يناير فبراير مارس أبريل مايو يونيو يوليو أغسطس سبتمبر أكتوبر نوفمبر ديسمبر".split(" ")
+};
+const monthName = d => { const m = MONTHS[prefs.lang || "ru"][d.getMonth()]; return m[0].toUpperCase() + m.slice(1); };
+const monthShort = d => { const m = MONTHS[prefs.lang || "ru"][d.getMonth()]; return prefs.lang === "ar" ? m : m.slice(0, 3).toLowerCase(); };
+const flip = () => prefs.lang === "ar" ? -1 : 1; // арабский читается справа налево
+function applyLang() {
+  document.documentElement.lang = prefs.lang || "ru";
+  document.documentElement.dir = flip() < 0 ? "rtl" : "ltr";
+}
 
 const tg = window.Telegram && window.Telegram.WebApp;
 document.title = APP_NAME;
@@ -122,15 +385,42 @@ const $ = id => document.getElementById(id);
 const icon = c => `<i class="ti ti-${c}" aria-hidden="true"></i>`;
 
 // ---------- хранилище: облако Telegram, а в обычном браузере - память браузера ----------
+// Копия всего лежит на телефоне: без интернета пишем в неё и досылаем в облако, когда связь вернётся
 const cloud = tg && tg.initData && tg.isVersionAtLeast("6.9") ? tg.CloudStorage : null;
 const call = run => new Promise((ok, no) => {
-  const t = setTimeout(() => no(new Error("timeout")), 10000);
+  const t = setTimeout(() => no(new Error("timeout")), 8000);
   run((e, v) => { clearTimeout(t); e ? no(e) : ok(v); });
 });
+const remote = {
+  get: k => navigator.onLine ? call(cb => cloud.getItem(k, cb)) : Promise.reject(new Error("offline")),
+  set: (k, v) => navigator.onLine ? call(cb => cloud.setItem(k, v, cb)) : Promise.reject(new Error("offline")),
+  remove: keys => call(cb => cloud.removeItems(keys, cb))
+};
+// своя копия для каждого аккаунта Telegram на этом телефоне
+const MINE = "anzo:" + ((cloud && tg.initDataUnsafe && tg.initDataUnsafe.user && tg.initDataUnsafe.user.id) || 0) + ":";
+const local = {
+  get: k => localStorage.getItem(MINE + k),
+  set: (k, v) => localStorage.setItem(MINE + k, v),
+  del: k => localStorage.removeItem(MINE + k)
+};
+const waiting = () => JSON.parse(local.get("waiting") || "[]"); // мелкие настройки, ещё не отправленные
+const mark = (k, on) => local.set("waiting", JSON.stringify(waiting().filter(x => x !== k).concat(on ? [k] : [])));
 const store = {
-  get: k => cloud ? call(cb => cloud.getItem(k, cb)) : Promise.resolve(localStorage.getItem(k) || ""),
-  set: (k, v) => cloud ? call(cb => cloud.setItem(k, v, cb)) : Promise.resolve(localStorage.setItem(k, v)),
-  clear: keys => cloud ? call(cb => cloud.removeItems(keys, cb)) : Promise.resolve(keys.forEach(k => localStorage.removeItem(k)))
+  get: async k => {
+    if (!cloud) return localStorage.getItem(k) || "";
+    if (waiting().includes(k)) return local.get(k) || "";
+    try { const v = await remote.get(k); local.set(k, v); return v; }
+    catch (e) { const v = local.get(k); if (v === null) throw e; return v; }
+  },
+  set: async (k, v) => {
+    if (!cloud) return localStorage.setItem(k, v);
+    local.set(k, v); mark(k, true); sync();
+  },
+  clear: async keys => {
+    if (!cloud) return keys.forEach(k => localStorage.removeItem(k));
+    await remote.remove(keys);
+    keys.concat("data", "waiting").forEach(local.del);
+  }
 };
 
 async function hash(text) {
@@ -142,7 +432,7 @@ function toast(text) {
   $("toast").textContent = text; $("toast").style.display = "block";
   clearTimeout(toastTimer); toastTimer = setTimeout(() => $("toast").style.display = "none", 2500);
 }
-const save = (k, v) => store.set(k, v).then(() => true, () => { toast("Не удалось сохранить, проверь интернет"); return false; });
+const save = (k, v) => store.set(k, v).then(() => true, () => { toast(tr("Не удалось сохранить")); return false; });
 
 // ---------- пин-код ----------
 let auth = null, card = 0, hidden = false, configured = false;
@@ -150,7 +440,7 @@ let unlocked = false;
 const enter = () => { unlocked = true; go("fade", configured ? home : settings); };
 function addBack(fn) {
   const b = document.createElement("button");
-  b.className = "back corner"; b.innerHTML = icon("chevron-left"); b.setAttribute("aria-label", "Назад"); b.onclick = fn;
+  b.className = "back corner"; b.innerHTML = icon("chevron-left"); b.setAttribute("aria-label", tr("Назад")); b.onclick = fn;
   $("app").appendChild(b);
 }
 
@@ -167,7 +457,7 @@ function pinScreen(title, onDone, extra) {
     if (!k) return $("keys").appendChild(document.createElement("span"));
     const b = document.createElement("button");
     b.innerHTML = k === "del" ? icon("backspace") : k;
-    if (k === "del") b.setAttribute("aria-label", "Стереть");
+    if (k === "del") b.setAttribute("aria-label", tr("Стереть"));
     b.onclick = async () => {
       if (busy) return;
       $("err").textContent = "";
@@ -184,9 +474,9 @@ function pinScreen(title, onDone, extra) {
 }
 
 function createPin(error) {
-  pinScreen("Придумайте пин-код", first => {
-    pinScreen("Повторите пин-код", async second => {
-      if (first !== second) return createPin("Коды не совпали, придумайте заново");
+  pinScreen(tr("Придумайте пин-код"), first => {
+    pinScreen(tr("Повторите пин-код"), async second => {
+      if (first !== second) return createPin(tr("Коды не совпали, придумайте заново"));
       secretSetup(first);
     });
     addBack(() => createPin());
@@ -197,15 +487,15 @@ function createPin(error) {
 
 function secretSetup(pin) {
   $("app").innerHTML = `<div class="scroll">
-    <h2 style="font-size:20px">Секретный вопрос</h2>
-    <p style="font-size:14px;color:var(--mu)">Поможет, если забудете пин-код.</p>
-    <label for="q">Вопрос</label><input id="q" maxlength="80" placeholder="Например: имя первого учителя">
-    <label for="a">Ответ</label><input id="a" maxlength="40" autocomplete="off">
+    <h2 style="font-size:20px">${tr("Секретный вопрос")}</h2>
+    <p style="font-size:14px;color:var(--mu)">${tr("Поможет, если забудете пин-код.")}</p>
+    <label for="q">${tr("Вопрос")}</label><input id="q" maxlength="80" placeholder="${tr("Например: имя первого учителя")}">
+    <label for="a">${tr("Ответ")}</label><input id="a" maxlength="40" autocomplete="off">
     <div class="err" id="err" aria-live="polite"></div>
-    <button class="main" id="ok">Сохранить</button></div>`;
+    <button class="main" id="ok">${tr("Сохранить")}</button></div>`;
   $("ok").onclick = async () => {
     const q = $("q").value.trim(), a = $("a").value.trim().toLowerCase();
-    if (!q || !a) return $("err").textContent = "Заполните вопрос и ответ";
+    if (!q || !a) return $("err").textContent = tr("Заполните вопрос и ответ");
     $("ok").disabled = true;
     const salt = String(Math.random()).slice(2);
     const next = { salt, pin: await hash(salt + pin), q, a: await hash(salt + a) };
@@ -216,38 +506,38 @@ function secretSetup(pin) {
 }
 
 function lock() {
-  pinScreen("Введите пин-код", async code => {
-    if (await hash(auth.salt + code) !== auth.pin) return "Неверный пин-код";
+  pinScreen(tr("Введите пин-код"), async code => {
+    if (await hash(auth.salt + code) !== auth.pin) return tr("Неверный пин-код");
     enter();
   }, box => {
-    box.innerHTML = `<button class="link">Забыл пин-код</button>`;
+    box.innerHTML = `<button class="link">${tr("Забыл пин-код")}</button>`;
     box.firstChild.onclick = forgot;
   });
 }
 
 function forgot() {
   $("app").innerHTML = `<div class="scroll">
-    <h2 style="font-size:20px">Восстановление</h2>
+    <h2 style="font-size:20px">${tr("Восстановление")}</h2>
     <label for="a" id="q"></label><input id="a" maxlength="40" autocomplete="off">
     <div class="err" id="err" aria-live="polite"></div>
-    <button class="main" id="ok">Придумать новый пин-код</button>
-    <button class="link" id="back">Назад</button>
-    <button class="link" id="reset" style="color:var(--red)">Не помню ответ: удалить все данные</button></div>`;
+    <button class="main" id="ok">${tr("Придумать новый пин-код")}</button>
+    <button class="link" id="back">${tr("Назад")}</button>
+    <button class="link" id="reset" style="color:var(--red)">${tr("Не помню ответ: удалить все данные")}</button></div>`;
   $("q").textContent = auth.q;
   $("back").onclick = lock;
   $("ok").onclick = async () => {
-    if (await hash(auth.salt + $("a").value.trim().toLowerCase()) !== auth.a) return $("err").textContent = "Ответ не подходит";
+    if (await hash(auth.salt + $("a").value.trim().toLowerCase()) !== auth.a) return $("err").textContent = tr("Ответ не подходит");
     createPin();
   };
   let sure = false;
   $("reset").onclick = async () => {
-    if (!sure) { sure = true; return $("reset").textContent = "Нажмите ещё раз: всё удалится навсегда"; }
+    if (!sure) { sure = true; return $("reset").textContent = tr("Нажмите ещё раз: всё удалится навсегда"); }
     try {
       const keys = ["auth", "card", "prefs", "meta", "sel"];
       for (const slot of ["a", "b"]) for (let i = 0; i < (meta ? meta.n + 2 : 0); i++) keys.push(slot + i);
       await store.clear(keys);
-    } catch (e) { return toast("Не удалось удалить, проверь интернет"); }
-    auth = null; card = 0; db = DEFAULT_DB(); meta = null; configured = false; prefs = { currency: "USD", theme: "graphite", monthStart: 1, tapHide: true }; applyTheme(); createPin();
+    } catch (e) { return toast(tr("Не удалось удалить, проверь интернет")); }
+    auth = null; card = 0; db = DEFAULT_DB(); meta = null; configured = false; prefs = { lang: prefs.lang, currency: "USD", theme: "graphite", monthStart: 1, tapHide: true }; applyTheme(); createPin();
   };
 }
 
@@ -269,23 +559,23 @@ const D=[['Горы и конь',mount],['Караван',caravan],['Парус�
 
 function cardSvg(k) {
   const [name, art, light] = D[k], f = light ? "#14181b" : "#fff";
-  return `<svg viewBox="0 0 330 206" role="img" aria-label="Карта: ${name}"><clipPath id="fc${k}"><rect width="330" height="206" rx="18"/></clipPath><g clip-path="url(#fc${k})">${art}<text x="165" y="32" text-anchor="middle" style="font-size:15px;font-weight:700;fill:${f}">${esc(current().name)}</text><text x="22" y="108" style="font-size:13px;font-weight:500;fill:${f}">Баланс</text><text x="22" y="140" style="font-size:${shown(balance(current().id)).length > 11 ? 22 : 28}px;font-weight:700;fill:${f}">${shown(balance(current().id))} <tspan style="font-size:13px">${prefs.currency}</tspan></text></g></svg>`;
+  return `<svg viewBox="0 0 330 206" role="img" aria-label="${tr("Карта")}: ${tr(name)}"><clipPath id="fc${k}"><rect width="330" height="206" rx="18"/></clipPath><g clip-path="url(#fc${k})">${art}<text x="165" y="32" text-anchor="middle" style="font-size:15px;font-weight:700;fill:${f}">${esc(nm(current().name))}</text><text x="22" y="108" style="font-size:13px;font-weight:500;fill:${f}">${tr("Баланс")}</text><text x="22" y="140" style="font-size:${shown(balance(current().id)).length > 11 ? 22 : 28}px;font-weight:700;fill:${f}">${shown(balance(current().id))} <tspan style="font-size:13px">${prefs.currency}</tspan></text></g></svg>`;
 }
 function drawCard() {
-  $("card").innerHTML = `<div id="track"><div class="cur">${cardSvg(card)}<div class="total">Всего ${shown(total())} ${prefs.currency}</div></div></div>`;
+  $("card").innerHTML = `<div id="track"><div class="cur">${cardSvg(card)}<div class="total">${tr("Всего")} ${shown(total())} ${prefs.currency}</div></div></div>`;
 }
 // картинка карты без текста и цифр - для выбора дизайна
 let sliding = false;
 const preview = k => `<svg viewBox="0 0 330 206" aria-hidden="true" style="display:block;width:100%"><clipPath id="pv${k}"><rect width="330" height="206" rx="18"/></clipPath><g clip-path="url(#pv${k})">${D[k][1]}</g></svg>`;
 function designs() {
   $("app").innerHTML = `<div class="scroll">
-    <div style="display:flex;align-items:center;justify-content:space-between;font-size:17px;font-weight:700;margin-bottom:14px"><button class="back" id="back" aria-label="Назад">${icon("chevron-left")}</button><span>Дизайн карты</span><span style="width:52px"></span></div>
+    <div style="display:flex;align-items:center;justify-content:space-between;font-size:17px;font-weight:700;margin-bottom:14px"><button class="back" id="back" aria-label="${tr("Назад")}">${icon("chevron-left")}</button><span>${tr("Дизайн карты")}</span><span style="width:52px"></span></div>
     <div id="grid" style="display:grid;grid-template-columns:1fr 1fr;gap:12px"></div></div>`;
   $("back").onclick = () => go("pop", settings);
   D.forEach(([name], k) => {
     const b = document.createElement("button");
     b.className = "design"; b.setAttribute("aria-pressed", k === card);
-    b.innerHTML = `${preview(k)}<span>${k === card ? icon("check") + " " : ""}${name}</span>`;
+    b.innerHTML = `${preview(k)}<span>${k === card ? icon("check") + " " : ""}${tr(name)}</span>`;
     b.onclick = async () => { card = k; await save("card", String(card)); go("pop", settings); };
     $("grid").appendChild(b);
   });
@@ -302,20 +592,95 @@ const DEFAULT_DB = () => ({
 });
 let db = DEFAULT_DB(), meta = null;
 const CHUNK = 3500;
-async function loadData() {
-  const m = await store.get("meta");
-  if (!m) { db = DEFAULT_DB(); meta = null; return; }
-  meta = JSON.parse(m);
-  const parts = await Promise.all(Array.from({ length: meta.n }, (_, i) => store.get(meta.slot + i)));
-  db = JSON.parse(parts.join(""));
-  db.ops = db.ops.filter(o => !o.del || Date.now() - o.del < 21 * 864e5);
+async function readCloud() {
+  const m = await remote.get("meta");
+  if (!m) return { meta: null, json: "" };
+  const info = JSON.parse(m);
+  const parts = await Promise.all(Array.from({ length: info.n }, (_, i) => remote.get(info.slot + i)));
+  return { meta: info, json: parts.join("") };
 }
 // пишем в свободный слот и только потом переключаемся на него, чтобы обрыв связи не испортил данные
+async function write(json, set) {
+  const slot = meta && meta.slot === "a" ? "b" : "a", n = Math.ceil(json.length / CHUNK), v = Date.now();
+  await Promise.all(Array.from({ length: n }, (_, i) => set(slot + i, json.slice(i * CHUNK, (i + 1) * CHUNK))));
+  await set("meta", JSON.stringify({ slot, n, v }));
+  meta = { slot, n, v };
+}
+// копия данных на телефоне: json, base - какой версией облака она основана, dirty - ещё не отправлена
+const copy = () => JSON.parse(local.get("data") || "null");
+const keep = (json, dirty, edit = 0) => local.set("data", JSON.stringify({ json, dirty, edit, base: meta && meta.v || 0, meta }));
+// если пока не было связи, что-то записали с другого устройства: объединяем по номерам записей
+function merge(there, here) {
+  if ((there.cur || "") !== (here.cur || "")) return here;
+  const out = { ...there, ...here };
+  ["ops", "acc", "debts", "goals"].forEach(key => {
+    const all = new Map((there[key] || []).map(x => [x.id, x]));
+    (here[key] || []).forEach(x => all.set(x.id, x));
+    out[key] = [...all.values()];
+  });
+  return out;
+}
+async function loadData() {
+  let mine = null;
+  let fresh = null;
+  if (!cloud) {
+    const m = localStorage.getItem("meta");
+    meta = m ? JSON.parse(m) : null;
+    fresh = meta ? Array.from({ length: meta.n }, (_, i) => localStorage.getItem(meta.slot + i)).join("") : "";
+  } else {
+    try {
+      const there = await readCloud();
+      mine = copy(); // читаем после облака: за это время могли добавить запись
+      meta = there.meta;
+      if (mine && mine.dirty) {
+        const changed = there.json && (there.meta.v || 0) !== mine.base;
+        fresh = changed ? JSON.stringify(merge(JSON.parse(there.json), JSON.parse(mine.json))) : mine.json;
+        keep(fresh, true, mine.edit);
+      } else { fresh = there.json; keep(fresh, false); }
+    } catch (e) {
+      mine = copy();
+      if (!mine) throw e;
+      meta = mine.meta; fresh = mine.json;
+    }
+  }
+  db = fresh ? JSON.parse(fresh) : DEFAULT_DB();
+  db.ops = db.ops.filter(o => !o.del || Date.now() - o.del < 21 * 864e5);
+}
+let sending = false;
+async function sync() {
+  if (!cloud || sending || !navigator.onLine) return;
+  sending = true;
+  let sent = false;
+  try {
+    for (const k of waiting()) {
+      const v = local.get(k);
+      await remote.set(k, v);
+      if (local.get(k) === v) mark(k, false);
+    }
+    const mine = copy();
+    if (mine && mine.dirty) {
+      const there = await remote.get("meta"), info = there ? JSON.parse(there) : null;
+      if (info && (info.v || 0) !== mine.base) { sending = false; await loadData(); return sync(); }
+      meta = info;
+      await write(mine.json, remote.set);
+      const now = copy();
+      keep(now.json, now.edit !== mine.edit, now.edit);
+      sent = true;
+    }
+  } catch (e) {} // попробуем позже
+  sending = false;
+  if (sent) { if (copy().dirty) sync(); else if (waitingToast) { waitingToast = false; toast(tr("Всё отправлено в облако")); } }
+}
+let waitingToast = false;
+addEventListener("online", sync);
+document.addEventListener("visibilitychange", sync);
+setInterval(sync, 20000);
 async function persist() {
-  const json = JSON.stringify(db), slot = meta && meta.slot === "a" ? "b" : "a", n = Math.ceil(json.length / CHUNK);
-  await Promise.all(Array.from({ length: n }, (_, i) => store.set(slot + i, json.slice(i * CHUNK, (i + 1) * CHUNK))));
-  await store.set("meta", JSON.stringify({ slot, n }));
-  meta = { slot, n };
+  const json = JSON.stringify(db);
+  if (!cloud) return write(json, async (k, v) => localStorage.setItem(k, v));
+  keep(json, true, Date.now() + Math.random());
+  if (!navigator.onLine) { waitingToast = true; toast(tr("Сохранено на телефоне, отправится при связи")); }
+  sync();
 }
 let saving = false;
 async function commit(change) {
@@ -323,7 +688,7 @@ async function commit(change) {
   saving = true;
   const before = JSON.stringify(db);
   try { change(); await persist(); return true; }
-  catch (e) { db = JSON.parse(before); toast("Не удалось сохранить, проверь интернет"); return false; }
+  catch (e) { db = JSON.parse(before); toast(tr("Не удалось сохранить")); return false; }
   finally { saving = false; }
 }
 
@@ -359,6 +724,7 @@ document.addEventListener("click", e => { const b = e.target.closest("button"); 
 document.addEventListener("keydown", e => { if (e.key === "Enter" && typing()) document.activeElement.blur(); });
 document.addEventListener("touchstart", () => {}, { passive: true }); // чтобы на iPhone работало нажатие кнопок
 
+const LRM = "\u200e"; // чтобы знак + и − в арабском стоял перед числом
 const money = c => (c / 100).toLocaleString("ru-RU", { maximumFractionDigits: 2 });
 const shown = c => hidden ? "••••" : money(c); // только для главного экрана
 const pad = n => String(n).padStart(2, "0");
@@ -384,7 +750,7 @@ const sumOf = type => monthOps().filter(o => o.type === type).reduce((s, o) => s
 const accName = id => (db.acc.find(a => a.id === id) || { name: "" }).name;
 
 const cleanSum = v => v.replace(/\./g, ",").replace(/[^\d,]/g, "").replace(/^(\d*,\d{0,2}).*$/, "$1").slice(0, 12);
-const cleanName = v => v.replace(/[^\p{L}\p{N}\s-]/gu, "");
+const cleanName = v => v.replace(/[^\p{L}\p{M}\p{N}\s-]/gu, "");
 const cents = v => Math.round(Number(v.replace(",", ".")) * 100);
 
 // ---------- добавление и правка операции ----------
@@ -392,22 +758,22 @@ function addScreen(op) {
   let type = op ? op.type : "e", cat = op ? op.cat : null, edit = false;
   let expr = op ? String(op.sum / 100).replace(".", ",") : "";
   $("app").innerHTML = `<div class="sheet" id="sheet">
-    <div class="bar"><button id="x" class="back" aria-label="Назад">${icon("chevron-left")}</button>
-      <span>${op ? "Изменить операцию" : "Новая операция"}</span><span style="width:52px"></span></div>
+    <div class="bar"><button id="x" class="back" aria-label="${tr("Назад")}">${icon("chevron-left")}</button>
+      <span>${op ? tr("Изменить операцию") : tr("Новая операция")}</span><span style="width:52px"></span></div>
     <div class="scroll">
       <div id="types"></div>
       <div class="center" style="padding:8px 0 4px;word-break:break-all"><span id="am" style="font-size:40px;font-weight:700;display:inline-block"></span> <span style="font-size:15px">${prefs.currency}</span></div>
-      <div style="display:flex;justify-content:space-between;font-size:13px"><span>Категория</span><button id="ed" style="color:var(--mu)"></button></div>
+      <div style="display:flex;justify-content:space-between;font-size:13px"><span>${tr("Категория")}</span><button id="ed" style="color:var(--mu)"></button></div>
       <div id="cats"></div>
       <div id="restore" class="center"></div>
-      <label class="row">${icon("building-bank")}<span class="grow">Счёт</span><select id="acc">${db.acc.map(a => `<option value="${a.id}">${esc(a.name)}</option>`).join("")}</select></label>
-      <label class="row">${icon("calendar")}<span class="grow">Дата</span><input id="date" type="date"></label>
-      <label class="row">${icon("message")}<span class="grow">Комментарий</span><input id="note" maxlength="60" enterkeyhint="done"></label>
+      <label class="row">${icon("building-bank")}<span class="grow">${tr("Счёт")}</span><select id="acc">${db.acc.map(a => `<option value="${a.id}">${esc(nm(a.name))}</option>`).join("")}</select></label>
+      <label class="row">${icon("calendar")}<span class="grow">${tr("Дата")}</span><input id="date" type="date"></label>
+      <label class="row">${icon("message")}<span class="grow">${tr("Комментарий")}</span><input id="note" maxlength="60" enterkeyhint="done"></label>
     </div>
     <div class="bottom">
       <div class="pad" id="pad"></div>
       <div class="err" id="err" aria-live="polite"></div>
-      <button class="main" id="ok">Сохранить</button>
+      <button class="main" id="ok">${tr("Сохранить")}</button>
     </div></div>`;
   $("acc").value = op ? op.acc : current().id;
   $("date").value = op ? op.date : today();
@@ -419,7 +785,7 @@ function addScreen(op) {
   sheet.addEventListener("focusout", () => setTimeout(() => { if (!typing()) sheet.classList.remove("typing"); }, 150));
   const amount = () => { $("am").textContent = expr || "0"; $("am").classList.toggle("blink", !expr); $("am").style.color = type === "i" ? "var(--gr)" : "var(--tx)"; };
   const types = () => {
-    const step = segmented($("types"), [["e","Расход"],["i","Доход"]], type, (k, dir) => {
+    const step = segmented($("types"), [["e",tr("Расход")],["i",tr("Доход")]], type, (k, dir) => {
       type = k; cat = null; expr = ""; cats(); amount(); slideIn($("cats"), dir); slideIn($("am"), dir);
     });
     swipeable($("sheet").querySelector(".scroll"), step);
@@ -428,12 +794,12 @@ function addScreen(op) {
     let chosen = ICONS[0];
     const win = document.createElement("div");
     win.className = "modal";
-    win.innerHTML = `<div role="dialog" aria-label="Новая категория">
-      <div style="display:flex;justify-content:space-between;align-items:center;font-weight:700"><span>Новая категория</span><button id="mx" style="width:44px;height:44px;font-size:22px" aria-label="Закрыть">${icon("x")}</button></div>
-      <input id="nn" maxlength="14" placeholder="Название" autocomplete="off" enterkeyhint="done">
+    win.innerHTML = `<div role="dialog" aria-label="${tr("Новая категория")}">
+      <div style="display:flex;justify-content:space-between;align-items:center;font-weight:700"><span>${tr("Новая категория")}</span><button id="mx" style="width:44px;height:44px;font-size:22px" aria-label="${tr("Закрыть")}">${icon("x")}</button></div>
+      <input id="nn" maxlength="14" placeholder="${tr("Название")}" autocomplete="off" enterkeyhint="done">
       <div class="icons" id="icons"></div>
       <div class="err" id="merr" aria-live="polite"></div>
-      <button class="main" id="nadd">Добавить</button></div>`;
+      <button class="main" id="nadd">${tr("Добавить")}</button></div>`;
     $("app").appendChild(win);
     ICONS.forEach(ic => {
       const b = document.createElement("button");
@@ -446,8 +812,8 @@ function addScreen(op) {
     $("nn").oninput = e => { e.target.value = cleanName(e.target.value); $("merr").textContent = ""; };
     $("nadd").onclick = async () => {
       const name = $("nn").value.trim();
-      if (!name) return $("merr").textContent = "Введите название";
-      if (db.cats[type].some(c => c[1] === name)) return $("merr").textContent = "Такая категория уже есть";
+      if (!name) return $("merr").textContent = tr("Введите название");
+      if (db.cats[type].some(c => c[1] === name || nm(c[1]) === name)) return $("merr").textContent = tr("Такая категория уже есть");
       if (!await commit(() => { db.gone[type] = db.gone[type].filter(c => c[1] !== name); db.cats[type].push([chosen, name]); })) return;
       cat = name; win.remove(); cats();
     };
@@ -455,7 +821,7 @@ function addScreen(op) {
   const tile = (ic, name, on, click) => {
     const b = document.createElement("button");
     b.style.cssText = "position:relative;font-size:11px";
-    b.innerHTML = `<div class="tile" style="${on ? "background:var(--tx);color:var(--bg)" : ""}">${icon(ic)}</div>${esc(name)}`;
+    b.innerHTML = `<div class="tile" style="${on ? "background:var(--tx);color:var(--bg)" : ""}">${icon(ic)}</div>${esc(nm(name))}`;
     b.setAttribute("aria-pressed", on);
     b.onclick = click;
     $("cats").appendChild(b);
@@ -472,16 +838,16 @@ function addScreen(op) {
       });
       if (edit) b.insertAdjacentHTML("beforeend", `<span style="position:absolute;top:-4px;right:12px;width:20px;height:20px;border-radius:50%;background:var(--red);color:var(--bg)">${icon("x")}</span>`);
     });
-    tile("plus", "Своё", false, newCategory);
-    $("ed").textContent = edit ? "Готово" : "Изменить";
-    $("restore").innerHTML = edit && db.gone[type].length ? `<button class="link">Вернуть удалённые</button>` : "";
+    tile("plus", tr("Своё"), false, newCategory);
+    $("ed").textContent = edit ? tr("Готово") : tr("Изменить");
+    $("restore").innerHTML = edit && db.gone[type].length ? `<button class="link">${tr("Вернуть удалённые")}</button>` : "";
     if ($("restore").firstChild) $("restore").firstChild.onclick = async () => { if (await commit(() => db.cats[type].push(...db.gone[type].splice(0)))) cats(); };
   };
   $("ed").onclick = () => { edit = !edit; cats(); };
   ["1","2","3","4","5","6","7","8","9",",","0","del"].forEach(k => {
     const b = document.createElement("button");
     b.innerHTML = k === "del" ? icon("backspace") : k;
-    b.setAttribute("aria-label", k === "del" ? "Стереть" : k);
+    b.setAttribute("aria-label", k === "del" ? tr("Стереть") : k);
     b.onclick = () => {
       if (k === "del") expr = expr.slice(0, -1);
       else {
@@ -494,9 +860,9 @@ function addScreen(op) {
   });
   $("ok").onclick = async () => {
     const sum = cents(expr || "0");
-    if (!(sum > 0)) return $("err").textContent = "Введите сумму больше нуля";
-    if (!cat) return $("err").textContent = "Выберите категорию";
-    if (!$("date").value) return $("err").textContent = "Выберите дату";
+    if (!(sum > 0)) return $("err").textContent = tr("Введите сумму больше нуля");
+    if (!cat) return $("err").textContent = tr("Выберите категорию");
+    if (!$("date").value) return $("err").textContent = tr("Выберите дату");
     const next = { id: op ? op.id : newId(), type, sum, cat, acc: $("acc").value, date: $("date").value, note: $("note").value.trim() };
     if (await commit(() => { const i = db.ops.findIndex(o => o.id === next.id); if (i < 0) db.ops.push(next); else db.ops[i] = next; })) closeSheet();
   };
@@ -508,24 +874,24 @@ function accounts(mode, op) {
   let open = null;
   const draw = () => {
     $("app").innerHTML = `<div class="scroll">
-      <div style="display:flex;align-items:center;justify-content:space-between;font-weight:700"><button class="back" id="back" aria-label="Назад">${icon("chevron-left")}</button><span>Счета и банки</span><span style="width:52px"></span></div>
-      <div style="font-size:13px;margin-top:14px">Общий баланс</div>
+      <div style="display:flex;align-items:center;justify-content:space-between;font-weight:700"><button class="back" id="back" aria-label="${tr("Назад")}">${icon("chevron-left")}</button><span>${tr("Счета и банки")}</span><span style="width:52px"></span></div>
+      <div style="font-size:13px;margin-top:14px">${tr("Общий баланс")}</div>
       <div style="font-size:32px;font-weight:700">${money(total())} <span style="font-size:14px">${prefs.currency}</span></div>
       <div id="list" style="margin-top:12px"></div>
-      <div style="display:flex;gap:8px;margin-top:12px"><button class="btn" id="tr">${icon("arrows-exchange")} Перевод</button><button class="btn" id="add">${icon("plus")} Новый счёт</button></div>
+      <div style="display:flex;gap:8px;margin-top:12px"><button class="btn" id="tr">${icon("arrows-exchange")} ${tr("Перевод")}</button><button class="btn" id="add">${icon("plus")} ${tr("Новый счёт")}</button></div>
       <div id="form" style="margin-top:14px"></div></div>${navBar()}`;
     db.acc.forEach(a => {
       const box = document.createElement("div"), h = document.createElement("button");
       box.className = "box";
       h.style.cssText = "display:flex;align-items:center;gap:12px;width:100%;text-align:left;min-height:32px";
-      h.innerHTML = `${icon("building-bank")}<span style="flex:1">${esc(a.name)}</span><b>${money(balance(a.id))}</b>${icon(open === a.id ? "chevron-up" : "chevron-down")}`;
+      h.innerHTML = `${icon("building-bank")}<span style="flex:1">${esc(nm(a.name))}</span><b>${money(balance(a.id))}</b>${icon(open === a.id ? "chevron-up" : "chevron-down")}`;
       h.onclick = () => { open = open === a.id ? null : a.id; mode = null; draw(); };
       box.appendChild(h);
       if (open === a.id) {
         const spent = {};
         monthOps().filter(o => o.type === "e" && o.acc === a.id).forEach(o => spent[o.cat] = (spent[o.cat] || 0) + o.sum);
-        const rows = Object.entries(spent).map(([c, v]) => `<div style="display:flex;justify-content:space-between;padding:4px 0"><span>${esc(c)}</span><b style="color:var(--red)">${money(v)}</b></div>`).join("");
-        box.insertAdjacentHTML("beforeend", `<div style="font-size:13px;margin-top:10px"><div style="color:var(--mu)">Потрачено за месяц</div>${rows || "Трат пока нет"}</div><button class="link">Изменить счёт</button>`);
+        const rows = Object.entries(spent).map(([c, v]) => `<div style="display:flex;justify-content:space-between;padding:4px 0"><span>${esc(nm(c))}</span><b style="color:var(--red)">${money(v)}</b></div>`).join("");
+        box.insertAdjacentHTML("beforeend", `<div style="font-size:13px;margin-top:10px"><div style="color:var(--mu)">${tr("Потрачено за месяц")}</div>${rows || tr("Трат пока нет")}</div><button class="link">${tr("Изменить счёт")}</button>`);
         box.querySelector(".link").onclick = () => accountForm(a);
       }
       $("list").appendChild(box);
@@ -537,25 +903,25 @@ function accounts(mode, op) {
   };
   const show = () => $("form").scrollIntoView({ behavior: "smooth", block: "nearest" });
   function accountForm(a) {
-    $("form").innerHTML = `<label for="nm">Название банка или счёта</label><input id="nm" maxlength="20">
-      <label for="st">Начальный остаток, ${prefs.currency}</label><input id="st" inputmode="decimal" autocomplete="off" placeholder="0">
-      <div class="err" id="err"></div><button class="main" id="ok">${a ? "Сохранить" : "Добавить счёт"}</button>`;
-    if (a) { $("nm").value = a.name; $("st").value = String(a.open / 100).replace(".", ","); }
+    $("form").innerHTML = `<label for="nm">${tr("Название банка или счёта")}</label><input id="nm" maxlength="20">
+      <label for="st">${tr("Начальный остаток")}, ${prefs.currency}</label><input id="st" inputmode="decimal" autocomplete="off" placeholder="0">
+      <div class="err" id="err"></div><button class="main" id="ok">${a ? tr("Сохранить") : tr("Добавить счёт")}</button>`;
+    if (a) { $("nm").value = nm(a.name); $("st").value = String(a.open / 100).replace(".", ","); }
     $("nm").oninput = e => e.target.value = cleanName(e.target.value);
     $("st").oninput = e => e.target.value = cleanSum(e.target.value);
     $("ok").onclick = async () => {
-      const name = $("nm").value.trim(), start = cents($("st").value || "0");
-      if (!name) return $("err").textContent = "Введите название";
+      const typed = $("nm").value.trim(), name = a && typed === nm(a.name) ? a.name : typed, start = cents($("st").value || "0");
+      if (!name) return $("err").textContent = tr("Введите название");
       if (await commit(() => { if (a) Object.assign(db.acc.find(x => x.id === a.id), { name, open: start }); else db.acc.push({ id: newId(), name, open: start }); })) draw();
     };
     show();
   }
   function transferForm(old) {
-    if (db.acc.length < 2) return toast("Сначала добавь второй счёт");
-    const list = db.acc.map(a => `<option value="${a.id}">${esc(a.name)}</option>`).join("");
-    $("form").innerHTML = `<label for="from">Откуда</label><select id="from">${list}</select><label for="to">Куда</label><select id="to">${list}</select>
-      <label for="sum">Сумма, ${prefs.currency}</label><input id="sum" inputmode="decimal" autocomplete="off">
-      <div class="err" id="err"></div><button class="main" id="ok">Перевести</button>`;
+    if (db.acc.length < 2) return toast(tr("Сначала добавь второй счёт"));
+    const list = db.acc.map(a => `<option value="${a.id}">${esc(nm(a.name))}</option>`).join("");
+    $("form").innerHTML = `<label for="from">${tr("Откуда")}</label><select id="from">${list}</select><label for="to">${tr("Куда")}</label><select id="to">${list}</select>
+      <label for="sum">${tr("Сумма")}, ${prefs.currency}</label><input id="sum" inputmode="decimal" autocomplete="off">
+      <div class="err" id="err"></div><button class="main" id="ok">${tr("Перевести")}</button>`;
     $("from").value = old ? old.acc : current().id;
     $("to").value = old ? old.to : db.acc.find(a => a.id !== current().id).id;
     if (old) $("sum").value = String(old.sum / 100).replace(".", ",");
@@ -563,11 +929,11 @@ function accounts(mode, op) {
     $("ok").onclick = async () => {
       const from = $("from").value, to = $("to").value, sum = cents($("sum").value || "0");
       const have = balance(from) + (old && old.acc === from ? old.sum : 0);
-      if (from === to) return $("err").textContent = "Выберите разные счета";
-      if (!(sum > 0)) return $("err").textContent = "Введите сумму";
-      if (sum > have) return $("err").textContent = "На счёте не хватает денег";
+      if (from === to) return $("err").textContent = tr("Выберите разные счета");
+      if (!(sum > 0)) return $("err").textContent = tr("Введите сумму");
+      if (sum > have) return $("err").textContent = tr("На счёте не хватает денег");
       const next = { id: old ? old.id : newId(), type: "t", sum, cat: "Перевод", acc: from, to, date: old ? old.date : today(), note: "" };
-      if (await commit(() => { const i = db.ops.findIndex(o => o.id === next.id); if (i < 0) db.ops.push(next); else db.ops[i] = next; })) { draw(); toast("Перевод сохранён"); }
+      if (await commit(() => { const i = db.ops.findIndex(o => o.id === next.id); if (i < 0) db.ops.push(next); else db.ops[i] = next; })) { draw(); toast(tr("Перевод сохранён")); }
     };
     show();
   }
@@ -582,14 +948,14 @@ function opList(box, list, show, empty) {
   if (!ops.length) return box.innerHTML = `<div class="center" style="padding:26px 0;color:var(--mu);font-size:14px">${empty}</div>`;
   let day = "", opened = null;
   ops.forEach(o => {
-    if (o.date !== day) { day = o.date; box.insertAdjacentHTML("beforeend", `<div style="font-size:12px;color:var(--mu);margin-top:10px">${day === today() ? "Сегодня" : day.split("-").reverse().join(".")}</div>`); }
+    if (o.date !== day) { day = o.date; box.insertAdjacentHTML("beforeend", `<div style="font-size:12px;color:var(--mu);margin-top:10px">${day === today() ? tr("Сегодня") : day.split("-").reverse().join(".")}</div>`); }
     const wrapEl = document.createElement("div");
     wrapEl.className = "op";
     const icons = { e: (db.cats.e.concat(db.gone.e).find(c => c[1] === o.cat) || ["tag"])[0], i: (db.cats.i.concat(db.gone.i).find(c => c[1] === o.cat) || ["tag"])[0], t: "arrows-exchange" };
-    const sub = o.type === "t" ? `${accName(o.acc)} → ${accName(o.to)}` : accName(o.acc) + (o.note ? " · " + o.note : "");
+    const sub = o.type === "t" ? `${nm(accName(o.acc))} ${flip() < 0 ? "←" : "→"} ${nm(accName(o.to))}` : nm(accName(o.acc)) + (o.note ? " · " + o.note : "");
     const color = o.type === "i" ? "var(--gr)" : o.type === "e" ? "var(--red)" : "var(--tx)";
-    wrapEl.innerHTML = `<div class="acts"><button data-a="edit">${icon("pencil")}<span>Изменить</span></button><button data-a="del" style="color:var(--red)">${icon("trash")}<span>Удалить</span></button></div>
-      <button class="front">${icon(icons[o.type])}<span style="flex:1;min-width:0"><span style="display:block">${esc(o.cat)}</span><span style="display:block;font-size:12px;color:var(--mu);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(sub)}</span></span><b style="color:${color}">${o.type === "i" ? "+" : o.type === "e" ? "−" : ""}${show(o.sum)}</b></button>`;
+    wrapEl.innerHTML = `<div class="acts"><button data-a="edit">${icon("pencil")}<span>${tr("Изменить")}</span></button><button data-a="del" style="color:var(--red)">${icon("trash")}<span>${tr("Удалить")}</span></button></div>
+      <button class="front">${icon(icons[o.type])}<span style="flex:1;min-width:0"><span style="display:block">${esc(nm(o.cat))}</span><span style="display:block;font-size:12px;color:var(--mu);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(sub)}</span></span><b style="color:${color}">${o.type === "i" ? LRM + "+" : o.type === "e" ? LRM + "−" : ""}${show(o.sum)}</b></button>`;
     const front = wrapEl.querySelector(".front");
     let x = null, y = 0, isOpen = false, moved = false;
     const set = v => { isOpen = v; front.style.transition = "transform .25s"; front.style.transform = `translateX(${v ? -160 : 0}px)`; wrapEl.classList.toggle("open", v); if (v) { if (opened && opened !== set) opened(false); opened = set; } };
@@ -603,7 +969,7 @@ function opList(box, list, show, empty) {
     front.onpointercancel = () => { x = null; set(isOpen); };
     front.onclick = () => { if (!moved) set(!isOpen); moved = false; };
     wrapEl.querySelector('[data-a="edit"]').onclick = () => o.type === "t" ? go("push", () => accounts("transfer", o)) : go("up", () => addScreen(o));
-    wrapEl.querySelector('[data-a="del"]').onclick = async () => { if (await commit(() => db.ops.find(z => z.id === o.id).del = Date.now())) { returnTo(); toast("Удалено в корзину на 21 день"); } };
+    wrapEl.querySelector('[data-a="del"]').onclick = async () => { if (await commit(() => db.ops.find(z => z.id === o.id).del = Date.now())) { returnTo(); toast(tr("Удалено в корзину на 21 день")); } };
     box.appendChild(wrapEl);
   });
 }
@@ -614,18 +980,17 @@ function history(tab) {
   returnTo = () => history(tab);
   let query = "", fAcc = "", fCat = "", openCat = null;
   $("app").innerHTML = `<div class="scroll">
-    <div class="head"><button class="back" id="back" aria-label="Назад">${icon("chevron-left")}</button><span>История и аналитика</span><span style="width:52px"></span></div>
+    <div class="head"><button class="back" id="back" aria-label="${tr("Назад")}">${icon("chevron-left")}</button><span>${tr("История и аналитика")}</span><span style="width:52px"></span></div>
     <div style="display:flex;align-items:center;justify-content:space-between">
-      <button id="prev" class="arrow" aria-label="Предыдущий месяц">${icon("chevron-left")}</button><b id="month"></b>
-      <button id="next" class="arrow" aria-label="Следующий месяц">${icon("chevron-right")}</button></div>
+      <button id="prev" class="arrow" aria-label="${tr("Предыдущий месяц")}">${icon("chevron-left")}</button><b id="month"></b>
+      <button id="next" class="arrow" aria-label="${tr("Следующий месяц")}">${icon("chevron-right")}</button></div>
     <div style="margin-top:6px"><div id="tabs"></div></div>
     <div id="body" style="margin-top:12px;min-height:60%"></div></div>${navBar(tab)}`;
   const draw = () => {
     const [a, b] = period(monthShift), first = new Date(a + "T00:00");
-    const name = first.toLocaleDateString("ru-RU", { month: "long" });
-    const last = new Date(b + "T00:00"); last.setDate(last.getDate() - 1);
+        const last = new Date(b + "T00:00"); last.setDate(last.getDate() - 1);
     const short = d => d.split("-").reverse().slice(0, 2).join(".");
-    $("month").textContent = name[0].toUpperCase() + name.slice(1) + " " + first.getFullYear() + (Number(prefs.monthStart) > 1 ? ` (${short(a)} - ${short(iso(last))})` : "");
+    $("month").textContent = monthName(first) + " " + first.getFullYear() + (Number(prefs.monthStart) > 1 ? ` (${short(a)} - ${short(iso(last))})` : "");
     $("next").disabled = monthShift >= 0; $("next").style.opacity = monthShift >= 0 ? .3 : 1;
     tab === "list" ? list() : stats();
   };
@@ -633,16 +998,16 @@ function history(tab) {
     const cats = [...new Set(monthOps(monthShift).map(o => o.cat))];
     if (!cats.includes(fCat)) fCat = "";
     const options = (all, items, chosen) => `<option value="">${all}</option>` + items.map(([v, n]) => `<option value="${esc(v)}"${v === chosen ? " selected" : ""}>${esc(n)}</option>`).join("");
-    $("body").innerHTML = `<input id="find" placeholder="Поиск по слову или сумме" aria-label="Поиск" enterkeyhint="search" style="margin:0 0 8px">
-      <div style="display:flex;gap:8px"><select id="facc" aria-label="Счёт">${options("Все счета", db.acc.map(x => [x.id, x.name]), fAcc)}</select>
-      <select id="fcat" aria-label="Категория">${options("Все категории", cats.map(c => [c, c]), fCat)}</select></div><div id="rows"></div>`;
+    $("body").innerHTML = `<input id="find" placeholder="${tr("Поиск по слову или сумме")}" aria-label="${tr("Поиск")}" enterkeyhint="search" style="margin:0 0 8px">
+      <div style="display:flex;gap:8px"><select id="facc" aria-label="${tr("Счёт")}">${options(tr("Все счета"), db.acc.map(x => [x.id, nm(x.name)]), fAcc)}</select>
+      <select id="fcat" aria-label="${tr("Категория")}">${options(tr("Все категории"), cats.map(c => [c, nm(c)]), fCat)}</select></div><div id="rows"></div>`;
     const rows = () => {
       const q = query.trim().toLowerCase().replace(",", ".");
       const found = monthOps(monthShift).filter(o =>
         (!fAcc || o.acc === fAcc || o.to === fAcc) && (!fCat || o.cat === fCat) &&
-        (!q || [o.cat, o.note, accName(o.acc), accName(o.to), String(o.sum / 100)].join(" ").toLowerCase().includes(q)));
+        (!q || [o.cat, nm(o.cat), o.note, accName(o.acc), nm(accName(o.acc)), accName(o.to), nm(accName(o.to)), String(o.sum / 100)].join(" ").toLowerCase().includes(q)));
       $("rows").innerHTML = "";
-      opList($("rows"), found, money, query || fAcc || fCat ? "Ничего не найдено" : "За этот месяц операций нет");
+      opList($("rows"), found, money, query || fAcc || fCat ? tr("Ничего не найдено") : tr("За этот месяц операций нет"));
     };
     $("find").value = query;
     $("find").oninput = e => { query = e.target.value; rows(); };
@@ -650,15 +1015,27 @@ function history(tab) {
     $("fcat").onchange = e => { fCat = e.target.value; rows(); };
     rows();
   }
+  function summary(ops, out, income, spent) {
+    const before = monthOps(monthShift - 1).filter(o => o.type === "e").reduce((s, o) => s + o.sum, 0);
+    const left = income - out, diff = before ? Math.round((out - before) / before * 100) : 0;
+    const top = Object.keys(spent).sort((a, b) => spent[b] - spent[a])[0];
+    const line = (label, value) => `<div style="display:flex;justify-content:space-between;gap:10px;margin-top:6px"><span>${label}</span><b>${value}</b></div>`;
+    return `<div class="box" id="summary" style="font-size:13px;margin:12px 0 0"><b style="font-size:15px">${tr("Итог месяца")}</b>
+      ${line(tr("Остаток за месяц"), `<span style="color:var(${left < 0 ? "--red" : "--gr"})">${LRM}${left < 0 ? "−" : "+"}${money(Math.abs(left))} ${prefs.currency}</span>`)}
+      ${top ? line(tr("Больше всего"), `${esc(nm(top))} · ${money(spent[top])}`) : ""}
+      ${line(tr("Операций"), ops.length)}
+      ${before ? `<div style="margin-top:8px;color:var(--mu)">${diff ? tr(diff > 0 ? "Расходы на {p}% больше, чем в прошлом месяце" : "Расходы на {p}% меньше, чем в прошлом месяце", { p: Math.abs(diff) }) : tr("Расходы такие же, как в прошлом месяце")}</div>` : ""}</div>`;
+  }
   function stats() {
     const ops = monthOps(monthShift), sum = t => ops.filter(o => o.type === t).reduce((s, o) => s + o.sum, 0);
     const spent = {}, limits = db.limits || {};
     ops.filter(o => o.type === "e").forEach(o => spent[o.cat] = (spent[o.cat] || 0) + o.sum);
     const all = sum("e"), names = [...new Set([...Object.keys(spent), ...db.cats.e.map(c => c[1])])].sort((a, b) => (spent[b] || 0) - (spent[a] || 0));
     $("body").innerHTML = `<div style="display:flex;justify-content:space-between;font-size:13px">
-        <div>Доходы<div style="font-size:20px;font-weight:700;color:var(--gr)">+${money(sum("i"))}</div></div>
-        <div style="text-align:right">Расходы<div style="font-size:20px;font-weight:700;color:var(--red)">${money(all)}</div></div></div>
-      <div style="font-size:13px;margin:14px 0 6px">Куда ушли деньги, ${prefs.currency}. Проценты показывают, сколько лимита уже потрачено.</div><div id="bars"></div>`;
+        <div>${tr("Доходы")}<div style="font-size:20px;font-weight:700;color:var(--gr)">${LRM}+${money(sum("i"))}</div></div>
+        <div style="text-align:end">${tr("Расходы")}<div style="font-size:20px;font-weight:700;color:var(--red)">${money(all)}</div></div></div>
+      <div style="font-size:13px;margin:14px 0 6px">${tr("Куда ушли деньги, {cur}. Проценты показывают, сколько лимита уже потрачено.", { cur: prefs.currency })}</div><div id="bars"></div>`;
+    if (ops.length) $("bars").previousElementSibling.insertAdjacentHTML("beforebegin", summary(ops, all, sum("i"), spent));
     names.forEach(c => {
       const v = spent[c] || 0, limit = limits[c], used = limit ? Math.floor(v / limit * 100) : 0;
       const color = !limit ? "var(--tx)" : used >= 90 ? "var(--red)" : used >= 50 ? "var(--yellow)" : "var(--gr)";
@@ -667,13 +1044,13 @@ function history(tab) {
       box.className = "box";
       head.style.cssText = "display:block;width:100%;text-align:left";
       head.setAttribute("aria-expanded", openCat === c);
-      head.innerHTML = `<span style="display:flex;justify-content:space-between;align-items:center;gap:8px"><span>${esc(c)}</span>${limit ? `<b style="font-size:20px;color:${color}">${used}%</b>` : `<b>${money(v)}</b>`}</span>
+      head.innerHTML = `<span style="display:flex;justify-content:space-between;align-items:center;gap:8px"><span>${esc(nm(c))}</span>${limit ? `<b style="font-size:20px;color:${color}">${used}%</b>` : `<b>${money(v)}</b>`}</span>
         <span style="display:block;height:8px;border-radius:4px;background:var(--field);margin-top:7px"><span style="display:block;height:8px;border-radius:4px;width:${width}%;background:${color}"></span></span>
-        <span style="display:block;font-size:12px;margin-top:5px;color:var(--mu)">${limit ? `Потрачено ${money(v)} из ${money(limit)}${v > limit ? `, превышено на ${money(v - limit)}` : ""}` : `${all ? Math.round(v / all * 100) : 0}% всех расходов · нажми, чтобы задать лимит`}</span>`;
+        <span style="display:block;font-size:12px;margin-top:5px;color:var(--mu)">${limit ? tr("Потрачено {a} из {b}", { a: money(v), b: money(limit) }) + (v > limit ? tr(", превышено на {a}", { a: money(v - limit) }) : "") : tr("{p}% всех расходов · нажми, чтобы задать лимит", { p: all ? Math.round(v / all * 100) : 0 })}</span>`;
       head.onclick = () => { openCat = openCat === c ? null : c; keepScroll($("app").querySelector(".scroll"), stats); };
       box.appendChild(head);
       if (openCat === c) {
-        box.insertAdjacentHTML("beforeend", `<input id="lim" inputmode="decimal" autocomplete="off" aria-label="Лимит" placeholder="Лимит в месяц (пусто - без лимита)"><button class="main" id="lok">Сохранить лимит</button>`);
+        box.insertAdjacentHTML("beforeend", `<input id="lim" inputmode="decimal" autocomplete="off" aria-label="${tr("Лимит")}" placeholder="${tr("Лимит в месяц (пусто - без лимита)")}"><button class="main" id="lok">${tr("Сохранить лимит")}</button>`);
         const input = box.querySelector("#lim");
         if (limit) input.value = String(limit / 100).replace(".", ",");
         input.oninput = () => input.value = cleanSum(input.value);
@@ -685,7 +1062,7 @@ function history(tab) {
       $("bars").appendChild(box);
     });
   }
-  const step = segmented($("tabs"), [["list","История"],["stats","Аналитика"]], tab, (k, dir) => {
+  const step = segmented($("tabs"), [["list",tr("История")],["stats",tr("Аналитика")]], tab, (k, dir) => {
     tab = k; draw(); slideIn($("body"), dir); setNav(k);
   });
   swipeable($("app").querySelector(".scroll"), step);
@@ -700,7 +1077,7 @@ function history(tab) {
 function plans(tab) {
   let openId = null, form = false;
   $("app").innerHTML = `<div class="scroll">
-    <div class="head"><button class="back" id="back" aria-label="Назад">${icon("chevron-left")}</button><span>${{ debts: "Долги", goals: "Цели", sadaka: "Садака и закят" }[tab]}</span><span style="width:52px"></span></div>
+    <div class="head"><button class="back" id="back" aria-label="${tr("Назад")}">${icon("chevron-left")}</button><span>${tr({ debts: "Долги", goals: "Цели", sadaka: "Садака и закят" }[tab])}</span><span style="width:52px"></span></div>
     <div id="body" style="margin-top:8px"></div></div>${navBar("none")}`;
   $("back").onclick = () => go("pop", home);
   wire();
@@ -708,7 +1085,7 @@ function plans(tab) {
   const field = (id, label, extra) => `<label for="${id}" style="font-size:13px">${label}</label><input id="${id}" autocomplete="off" ${extra}>`;
   const numberField = (id, label) => field(id, label, `inputmode="decimal" data-k="sum"`);
   const filters = () => $("body").querySelectorAll("[data-k]").forEach(i => i.oninput = () => {
-    i.value = i.dataset.k === "sum" ? cleanSum(i.value) : i.dataset.k === "abc" ? i.value.replace(/[^\p{L}\s-]/gu, "") : cleanName(i.value);
+    i.value = i.dataset.k === "sum" ? cleanSum(i.value) : i.dataset.k === "abc" ? i.value.replace(/[^\p{L}\p{M}\s-]/gu, "") : cleanName(i.value);
   });
   const error = text => toast(text);
   const block = html => { const d = document.createElement("div"); d.className = "box"; d.innerHTML = html; $("body").appendChild(d); return d; };
@@ -732,8 +1109,8 @@ function plans(tab) {
   };
   const remover = (inner, list, id) => {
     let sure = false;
-    button(inner, "Удалить", async b => {
-      if (!sure) { sure = true; return b.textContent = "Нажмите ещё раз, чтобы удалить"; }
+    button(inner, tr("Удалить"), async b => {
+      if (!sure) { sure = true; return b.textContent = tr("Нажмите ещё раз, чтобы удалить"); }
       if (await commit(() => db[list] = db[list].filter(x => x.id !== id))) draw();
     });
   };
@@ -748,30 +1125,30 @@ function plans(tab) {
       const left = d.sum - d.back, ahead = { "0": 0, "1": 1, "3": 3, "7": 7 }[d.remind] || 0;
       const soon = new Date(); soon.setDate(soon.getDate() + ahead);
       const warn = left > 0 && d.date <= iso(soon);
-      const [, inner] = card(d, `<span style="display:flex;justify-content:space-between;gap:8px"><span>${d.my ? "Я должен: " : "Мне должен: "}${esc(d.who)}</span><b>${money(d.sum)}</b></span>
-        <span style="display:flex;justify-content:space-between;font-size:13px;margin-top:6px"><span>${d.my ? "Отдал" : "Вернули"}: <b>${money(d.back)}</b></span><span>Осталось: <b style="color:${d.my && left ? "var(--red)" : "var(--gr)"}">${money(left)}</b></span></span>
+      const [, inner] = card(d, `<span style="display:flex;justify-content:space-between;gap:8px"><span>${d.my ? tr("Я должен") : tr("Мне должен")}: ${esc(d.who)}</span><b>${money(d.sum)}</b></span>
+        <span style="display:flex;justify-content:space-between;font-size:13px;margin-top:6px"><span>${d.my ? tr("Отдал") : tr("Вернули")}: <b>${money(d.back)}</b></span><span>${tr("Осталось")}: <b style="color:${d.my && left ? "var(--red)" : "var(--gr)"}">${money(left)}</b></span></span>
         ${bar(d.back / d.sum * 100, "var(--tx)")}
-        <span style="font-size:12px;color:${warn ? "var(--red)" : "var(--mu)"}">${left ? (warn ? icon("alert-triangle") + " " : "") + "Вернуть до " + dmy(d.date) : icon("check") + " Долг закрыт"}</span>`);
+        <span style="font-size:12px;color:${warn ? "var(--red)" : "var(--mu)"}">${left ? (warn ? icon("alert-triangle") + " " : "") + tr("Вернуть до {d}", { d: dmy(d.date) }) : icon("check") + " " + tr("Долг закрыт")}</span>`);
       if (!inner) return;
       if (left) {
-        inner.innerHTML = numberField("pay", d.my ? "Сколько отдал сейчас" : "Сколько мне вернули");
-        button(inner, "Записать", async () => {
+        inner.innerHTML = numberField("pay", d.my ? tr("Сколько отдал сейчас") : tr("Сколько мне вернули"));
+        button(inner, tr("Записать"), async () => {
           const v = cents($("pay").value || "0");
-          if (!(v > 0)) return error("Введите сумму");
-          if (v > left) return error("Это больше остатка: " + money(left));
+          if (!(v > 0)) return error(tr("Введите сумму"));
+          if (v > left) return error(tr("Это больше остатка: {a}", { a: money(left) }));
           if (await commit(() => db.debts.find(x => x.id === d.id).back += v)) { openId = null; draw(); }
         }, true);
       }
       remover(inner, "debts", d.id);
     });
-    newButton("Новый долг", box => {
-      box.innerHTML = `<label for="dt" style="font-size:13px">Тип</label><select id="dt" class="wide"><option value="1">Я должен</option><option value="0">Мне должны</option></select>
-        ${field("dw", "Имя", `maxlength="24" data-k="abc"`)}${numberField("dv", "Сумма, " + prefs.currency)}
-        <label for="dd" style="font-size:13px">Дата возврата</label><input id="dd" type="date">
-        <label for="dr" style="font-size:13px">Напомнить</label><select id="dr" class="wide"><option value="0">В этот день</option><option value="1">За день</option><option value="3">За 3 дня</option><option value="7">За неделю</option></select>`;
-      button(box, "Сохранить", async () => {
+    newButton(tr("Новый долг"), box => {
+      box.innerHTML = `<label for="dt" style="font-size:13px">${tr("Тип")}</label><select id="dt" class="wide"><option value="1">${tr("Я должен")}</option><option value="0">${tr("Мне должны")}</option></select>
+        ${field("dw", tr("Имя"), `maxlength="24" data-k="abc"`)}${numberField("dv", tr("Сумма") + ", " + prefs.currency)}
+        <label for="dd" style="font-size:13px">${tr("Дата возврата")}</label><input id="dd" type="date">
+        <label for="dr" style="font-size:13px">${tr("Напомнить")}</label><select id="dr" class="wide"><option value="0">${tr("В этот день")}</option><option value="1">${tr("За день")}</option><option value="3">${tr("За 3 дня")}</option><option value="7">${tr("За неделю")}</option></select>`;
+      button(box, tr("Сохранить"), async () => {
         const who = $("dw").value.trim(), sum = cents($("dv").value || "0"), date = $("dd").value;
-        if (!who || !(sum > 0) || !date) return error("Заполните имя, сумму и дату");
+        if (!who || !(sum > 0) || !date) return error(tr("Заполните имя, сумму и дату"));
         const next = { id: newId(), who, my: $("dt").value === "1", sum, back: 0, date, remind: $("dr").value };
         if (await commit(() => (db.debts = db.debts || []).push(next))) { form = false; draw(); }
       }, true);
@@ -781,21 +1158,21 @@ function plans(tab) {
   function goals() {
     (db.goals || []).forEach(g => {
       const p = Math.min(100, Math.floor(g.have / g.need * 100));
-      const [, inner] = card(g, `<span style="display:flex;justify-content:space-between;font-weight:700;gap:8px"><span>${esc(g.name)}</span><span>${p}%</span></span>${bar(p, "var(--tx)")}<span style="font-size:12px;color:var(--mu)">${money(g.have)} из ${money(g.need)} ${prefs.currency}</span>`);
+      const [, inner] = card(g, `<span style="display:flex;justify-content:space-between;font-weight:700;gap:8px"><span>${esc(g.name)}</span><span>${p}%</span></span>${bar(p, "var(--tx)")}<span style="font-size:12px;color:var(--mu)">${tr("{a} из {b} {cur}", { a: money(g.have), b: money(g.need), cur: prefs.currency })}</span>`);
       if (!inner) return;
-      inner.innerHTML = numberField("top", "Сумма");
-      button(inner, "Пополнить", async () => {
+      inner.innerHTML = numberField("top", tr("Сумма"));
+      button(inner, tr("Пополнить"), async () => {
         const v = cents($("top").value || "0");
-        if (!(v > 0)) return error("Введите сумму");
+        if (!(v > 0)) return error(tr("Введите сумму"));
         if (await commit(() => db.goals.find(x => x.id === g.id).have += v)) { openId = null; draw(); }
       }, true);
       remover(inner, "goals", g.id);
     });
-    newButton("Новая цель", box => {
-      box.innerHTML = field("gn", "Название", `maxlength="24" data-k="mix"`) + numberField("gs", "Нужная сумма, " + prefs.currency);
-      button(box, "Создать", async () => {
+    newButton(tr("Новая цель"), box => {
+      box.innerHTML = field("gn", tr("Название"), `maxlength="24" data-k="mix"`) + numberField("gs", tr("Нужная сумма") + ", " + prefs.currency);
+      button(box, tr("Создать"), async () => {
         const name = $("gn").value.trim(), need = cents($("gs").value || "0");
-        if (!name || !(need > 0)) return error("Заполните название и сумму");
+        if (!name || !(need > 0)) return error(tr("Заполните название и сумму"));
         if (await commit(() => (db.goals = db.goals || []).push({ id: newId(), name, need, have: 0 }))) { form = false; draw(); }
       }, true);
     });
@@ -809,40 +1186,40 @@ function plans(tab) {
     const change = fn => commit(() => { db.sadaka = db.sadaka || { target: 0, paid: {} }; fn(db.sadaka); });
     const path = [-3,-2,-1,0,1,2].map(n => {
       const ok = data.target > 0 && (data.paid[key(n)] || 0) >= data.target;
-      const month = new Date(period(n)[0] + "T00:00").toLocaleDateString("ru-RU", { month: "short" }).replace(".", "");
+      const month = monthShort(new Date(period(n)[0] + "T00:00"));
       return `<span class="center" style="font-size:11px"><span style="width:36px;height:36px;margin:0 auto 4px;border-radius:50%;display:flex;align-items:center;justify-content:center;border:${n ? 1 : 2}px solid ${ok ? "var(--gr)" : "var(--mu)"};color:${ok ? "var(--gr)" : "var(--mu)"}">${icon(ok ? "check" : "point")}</span>${month}</span>`;
     }).join("");
-    const [, way] = card({ id: "way" }, `<b>Мой путь садаки</b>
+    const [, way] = card({ id: "way" }, `<b>${tr("Мой путь садаки")}</b>
       <span style="display:flex;justify-content:space-between;margin:12px 0 4px">${path}</span>
-      ${data.target ? `${bar(p, "var(--gr)")}<span style="display:block;font-size:12px">${done ? "Цель этого месяца выполнена" : "Путь этого месяца пройден на " + p + "%"}</span>` : ""}
-      <span style="display:block;font-size:12px;color:var(--mu);margin-top:4px">${data.target ? "Нажми, чтобы отметить садака" : "Нажми, чтобы поставить цель на месяц"}</span>`);
+      ${data.target ? `${bar(p, "var(--gr)")}<span style="display:block;font-size:12px">${done ? tr("Цель этого месяца выполнена") : tr("Путь этого месяца пройден на {p}%", { p })}</span>` : ""}
+      <span style="display:block;font-size:12px;color:var(--mu);margin-top:4px">${data.target ? tr("Нажми, чтобы отметить садака") : tr("Нажми, чтобы поставить цель на месяц")}</span>`);
     if (way && data.target) {
-      way.innerHTML = numberField("sv", "Отдал садака");
-      button(way, "Отметить", async () => {
+      way.innerHTML = numberField("sv", tr("Отдал садака"));
+      button(way, tr("Отметить"), async () => {
         const v = cents($("sv").value || "0");
-        if (!(v > 0)) return error("Введите сумму");
+        if (!(v > 0)) return error(tr("Введите сумму"));
         const turn = data.turn || 0;
         if (await change(x => { x.paid[key(0)] = (x.paid[key(0)] || 0) + v; x.turn = turn + 1; })) { openId = null; draw(); celebrate(turn); }
       }, true);
     } else if (way) {
-      way.innerHTML = numberField("st", "Цель в месяц, " + prefs.currency) + `<div style="font-size:12px;color:var(--mu);margin-bottom:8px">Потом цель меняется в настройках.</div>`;
-      button(way, "Сохранить цель", async () => {
+      way.innerHTML = numberField("st", tr("Цель в месяц") + ", " + prefs.currency) + `<div style="font-size:12px;color:var(--mu);margin-bottom:8px">${tr("Потом цель меняется в настройках.")}</div>`;
+      button(way, tr("Сохранить цель"), async () => {
         const v = cents($("st").value || "0");
-        if (!(v > 0)) return error("Введите сумму");
+        if (!(v > 0)) return error(tr("Введите сумму"));
         if (await change(x => x.target = v)) draw();
       }, true);
     }
 
     const due = db.zakatDate && db.zakatDate <= today();
-    const [, z] = card({ id: "zakat" }, `<b>Закят</b><span style="display:block;font-size:12px;margin-top:4px;color:${due ? "var(--red)" : "var(--mu)"}">${due ? icon("bell") + " Пора рассчитать закят" : "Нажми, чтобы посчитать"}</span>`);
+    const [, z] = card({ id: "zakat" }, `<b>${tr("Закят")}</b><span style="display:block;font-size:12px;margin-top:4px;color:${due ? "var(--red)" : "var(--mu)"}">${due ? icon("bell") + " " + tr("Пора рассчитать закят") : tr("Нажми, чтобы посчитать")}</span>`);
     if (!z) return;
-    z.innerHTML = numberField("zs", "Накопления, " + prefs.currency) + numberField("zn", "Нисаб сегодня (цена 85 г золота)") + `<div id="zres" style="font-weight:700;margin-bottom:8px" aria-live="polite"></div>`;
-    button(z, "Посчитать", () => {
+    z.innerHTML = numberField("zs", tr("Накопления") + ", " + prefs.currency) + numberField("zn", tr("Нисаб сегодня (цена 85 г золота)")) + `<div id="zres" style="font-weight:700;margin-bottom:8px" aria-live="polite"></div>`;
+    button(z, tr("Посчитать"), () => {
       const have = cents($("zs").value || "0"), nisab = cents($("zn").value || "0");
-      if (!(have > 0) || !(nisab > 0)) return error("Введите накопления и нисаб");
-      $("zres").textContent = have >= nisab ? `Закят: ${money(Math.round(have * 0.025))} ${prefs.currency}, если нисаб держится лунный год` : "Меньше нисаба, закят не обязателен";
+      if (!(have > 0) || !(nisab > 0)) return error(tr("Введите накопления и нисаб"));
+      $("zres").textContent = have >= nisab ? tr("Закят: {a} {cur}, если нисаб держится лунный год", { a: money(Math.round(have * 0.025)), cur: prefs.currency }) : tr("Меньше нисаба, закят не обязателен");
     }, true);
-    z.insertAdjacentHTML("beforeend", `<label for="zd" style="display:block;font-size:13px;margin-top:12px">Напомнить о расчёте</label><input id="zd" type="date">`);
+    z.insertAdjacentHTML("beforeend", `<label for="zd" style="display:block;font-size:13px;margin-top:12px">${tr("Напомнить о расчёте")}</label><input id="zd" type="date">`);
     $("zd").value = db.zakatDate || "";
     $("zd").onchange = async e => { const v = e.target.value; await commit(() => db.zakatDate = v); };
   }
@@ -859,14 +1236,14 @@ function plans(tab) {
 }
 
 // ---------- переключатель с плавным скольжением и свайпом ----------
-const slideIn = (el, dir) => !still && el.animate([{ transform: `translateX(${dir * 36}px)`, opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 280, easing: "cubic-bezier(.32,.72,0,1)" });
+const slideIn = (el, dir) => !still && el.animate([{ transform: `translateX(${dir * 36 * flip()}px)`, opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 280, easing: "cubic-bezier(.32,.72,0,1)" });
 function segmented(box, items, value, pick) {
   let index = items.findIndex(x => x[0] === value), startX = null, swiped = false;
   box.className = "seg";
   box.style.setProperty("--n", items.length);
   box.innerHTML = `<i class="pill"></i>` + items.map(x => `<button type="button">${x[1]}</button>`).join("");
   const pill = box.firstChild, buttons = [...box.querySelectorAll("button")];
-  const paint = () => { pill.style.transform = `translateX(${index * 100}%)`; buttons.forEach((b, i) => b.setAttribute("aria-pressed", i === index)); };
+  const paint = () => { pill.style.transform = `translateX(${index * 100 * flip()}%)`; buttons.forEach((b, i) => b.setAttribute("aria-pressed", i === index)); };
   const set = next => {
     if (next < 0 || next >= items.length || next === index) return;
     const dir = next > index ? 1 : -1;
@@ -874,7 +1251,7 @@ function segmented(box, items, value, pick) {
   };
   buttons.forEach((b, i) => b.onclick = () => { if (!swiped) set(i); swiped = false; });
   box.onpointerdown = e => { startX = e.clientX; swiped = false; };
-  box.onpointerup = e => { if (startX !== null && Math.abs(e.clientX - startX) > 30) { swiped = true; set(index + (e.clientX > startX ? 1 : -1)); } startX = null; };
+  box.onpointerup = e => { if (startX !== null && Math.abs(e.clientX - startX) > 30) { swiped = true; set(index + (e.clientX > startX ? 1 : -1) * flip()); } startX = null; };
   paint();
   return step => set(index + step);
 }
@@ -886,7 +1263,7 @@ function swipeable(area, onStep) {
   area.onpointerup = e => {
     if (x === null) return;
     const dx = e.clientX - x; x = null;
-    if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(e.clientY - y) * 1.5) onStep(dx < 0 ? 1 : -1);
+    if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(e.clientY - y) * 1.5) onStep((dx < 0 ? 1 : -1) * flip());
   };
   area.onpointercancel = () => x = null;
 }
@@ -926,7 +1303,7 @@ function ask(html, buttons) {
   return new Promise(done => {
     const win = document.createElement("div");
     win.className = "modal";
-    win.innerHTML = `<div role="dialog"><div style="margin-bottom:14px">${html}</div>${buttons.map(b => `<button class="main" style="margin-bottom:8px">${b}</button>`).join("")}<button class="link">Отмена</button></div>`;
+    win.innerHTML = `<div role="dialog"><div style="margin-bottom:14px">${html}</div>${buttons.map(b => `<button class="main" style="margin-bottom:8px">${b}</button>`).join("")}<button class="link">${tr("Отмена")}</button></div>`;
     document.body.appendChild(win);
     const input = win.querySelector("input");
     if (input) input.oninput = () => input.value = input.value.replace(/[^\d.,]/g, "");
@@ -948,19 +1325,19 @@ async function changeCurrency(select) {
     const [strong, weak] = STRENGTH.indexOf(from) < STRENGTH.indexOf(to) ? [from, to] : [to, from];
     const market = data && data.rates[strong] && data.rates[weak] ? data.rates[weak] / data.rates[strong] : 0;
     const info = market
-      ? `1 ${strong} = ${rateText(market)} ${weak}<br><span style="font-size:13px;color:var(--mu)">Курс биржи на ${data.date}. <a href="https://www.exchangerate-api.com" target="_blank" style="color:inherit">Rates By Exchange Rate API</a></span>`
-      : `<span style="font-size:13px;color:var(--mu)">Курс биржи не загрузился, можно ввести свой.</span>`;
-    const way = await ask(`<b>Пересчитать суммы из ${from} в ${to}</b><p>${info}</p>`, market ? ["По курсу биржи", "По своему курсу"] : ["По своему курсу"]);
+      ? `1 ${strong} = ${rateText(market)} ${weak}<br><span style="font-size:13px;color:var(--mu)">${tr("Курс биржи на {d}.", { d: data.date })} <a href="https://www.exchangerate-api.com" target="_blank" style="color:inherit">Rates By Exchange Rate API</a></span>`
+      : `<span style="font-size:13px;color:var(--mu)">${tr("Курс биржи не загрузился, можно ввести свой.")}</span>`;
+    const way = await ask(`<b>${tr("Пересчитать суммы из {from} в {to}", { from, to })}</b><p>${info}</p>`, market ? [tr("По курсу биржи"), tr("По своему курсу")] : [tr("По своему курсу")]);
     if (way.i < 0) return back();
     const own = !market || way.i === 1;
     let rate = market;
     if (own) {
-      const typed = await ask(`<label for="rate" style="display:block;font-weight:700;margin-bottom:8px">Свой курс: 1 ${strong} = сколько ${weak}?</label><input id="rate" inputmode="decimal" autocomplete="off" placeholder="${market ? rateText(market) : "Курс"}">`, ["Дальше"]);
+      const typed = await ask(`<label for="rate" style="display:block;font-weight:700;margin-bottom:8px">${tr("Свой курс: 1 {a} = сколько {b}?", { a: strong, b: weak })}</label><input id="rate" inputmode="decimal" autocomplete="off" placeholder="${market ? rateText(market) : tr("Курс")}">`, [tr("Дальше")]);
       if (typed.i < 0) return back();
       rate = Number(typed.value.replace(",", "."));
-      if (!(rate > 0)) { back(); return toast("Курс не введён"); }
+      if (!(rate > 0)) { back(); return toast(tr("Курс не введён")); }
     }
-    const sure = await ask(`<b>Точно пересчитать все суммы в ${to}?</b><p>1 ${strong} = ${rateText(rate)} ${weak}<br><span style="font-size:13px;color:var(--mu)">${own ? "Твой курс" : "Курс биржи"}</span></p>`, ["Да, пересчитать"]);
+    const sure = await ask(`<b>${tr("Точно пересчитать все суммы в {to}?", { to })}</b><p>1 ${strong} = ${rateText(rate)} ${weak}<br><span style="font-size:13px;color:var(--mu)">${own ? tr("Твой курс") : tr("Курс биржи")}</span></p>`, [tr("Да, пересчитать")]);
     if (sure.i < 0) return back();
     const rates = own ? { [strong]: 1, [weak]: rate } : data.rates;
     if (!await commit(() => { if (own) db.orig = {}; convertAll(rates, from, to); db.cur = to; })) return back();
@@ -969,26 +1346,105 @@ async function changeCurrency(select) {
   if (configured) save("prefs", JSON.stringify(prefs));
 }
 
+// ---------- выгрузка в Excel ----------
+function tables() {
+  const kind = { e: tr("Расход"), i: tr("Доход"), t: tr("Перевод") };
+  const list = live().sort((a, b) => a.date.localeCompare(b.date));
+  const ops = [[tr("Дата"), tr("Тип"), tr("Категория"), tr("Счёт"), tr("Куда"), tr("Сумма"), tr("Валюта"), tr("Комментарий")]];
+  list.forEach(o => ops.push([o.date.split("-").reverse().join("."), kind[o.type], nm(o.cat), nm(accName(o.acc)), o.to ? nm(accName(o.to)) : "", o.sum / 100, prefs.currency, o.note || ""]));
+  const sums = {};
+  list.filter(o => o.type !== "t").forEach(o => {
+    const d = new Date(o.date + "T00:00");
+    if (d.getDate() < (Number(prefs.monthStart) || 1)) d.setMonth(d.getMonth() - 1, 1);
+    const key = d.getFullYear() + "-" + pad(d.getMonth() + 1);
+    sums[key] = sums[key] || { name: monthName(d) + " " + d.getFullYear(), i: 0, e: 0 };
+    sums[key][o.type] += o.sum;
+  });
+  const months = [[tr("Месяц"), tr("Доходы"), tr("Расходы"), tr("Разница")]];
+  Object.keys(sums).sort().forEach(k => months.push([sums[k].name, sums[k].i / 100, sums[k].e / 100, (sums[k].i - sums[k].e) / 100]));
+  return [[tr("Операции"), ops], [tr("Месяцы"), months]];
+}
+// файл .xlsx - это zip с несколькими xml; собираем без сжатия и без сторонних библиотек
+function zip(files) {
+  const enc = new TextEncoder(), parts = [], dir = [];
+  const crc = data => { let c = -1; for (const x of data) { c ^= x; for (let i = 0; i < 8; i++) c = c >>> 1 ^ (0xedb88320 & -(c & 1)); } return ~c >>> 0; };
+  const head = list => { const out = []; list.forEach(([v, n]) => { for (let i = 0; i < n; i++) out.push(v >>> (8 * i) & 255); }); return new Uint8Array(out); };
+  let at = 0;
+  files.forEach(([name, text]) => {
+    const n = enc.encode(name), data = enc.encode(text), sum = crc(data);
+    const common = [[20,2],[0x800,2],[0,2],[0,2],[33,2],[sum,4],[data.length,4],[data.length,4],[n.length,2],[0,2]];
+    parts.push(head([[0x04034b50,4], ...common]), n, data);
+    dir.push(head([[0x02014b50,4],[20,2], ...common, [0,2],[0,2],[0,2],[0,4],[at,4]]), n);
+    at += 30 + n.length + data.length;
+  });
+  const size = dir.reduce((a, x) => a + x.length, 0);
+  return [...parts, ...dir, head([[0x06054b50,4],[0,2],[0,2],[files.length,2],[files.length,2],[size,4],[at,4],[0,2]])];
+}
+function xlsx(sheets) {
+  const x = v => esc(String(v).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, ""));
+  const top = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>';
+  const main = "http://schemas.openxmlformats.org/spreadsheetml/2006/main", rel = "http://schemas.openxmlformats.org/officeDocument/2006/relationships";
+  const sheet = rows => `${top}<worksheet xmlns="${main}"><sheetViews><sheetView workbookViewId="0"${flip() < 0 ? ' rightToLeft="1"' : ""}/></sheetViews><cols><col min="1" max="8" width="18" customWidth="1"/></cols><sheetData>${rows.map(r => `<row>${r.map(v => typeof v === "number" ? `<c><v>${v}</v></c>` : `<c t="inlineStr"><is><t xml:space="preserve">${x(v)}</t></is></c>`).join("")}</row>`).join("")}</sheetData></worksheet>`;
+  const each = f => sheets.map((s, i) => f(s, i + 1)).join("");
+  return zip([
+    ["[Content_Types].xml", `${top}<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>${each((s, n) => `<Override PartName="/xl/worksheets/sheet${n}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`)}</Types>`],
+    ["_rels/.rels", `${top}<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="${rel}/officeDocument" Target="xl/workbook.xml"/></Relationships>`],
+    ["xl/workbook.xml", `${top}<workbook xmlns="${main}" xmlns:r="${rel}"><sheets>${each(([name], n) => `<sheet name="${x(name)}" sheetId="${n}" r:id="rId${n}"/>`)}</sheets></workbook>`],
+    ["xl/_rels/workbook.xml.rels", `${top}<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${each((s, n) => `<Relationship Id="rId${n}" Type="${rel}/worksheet" Target="worksheets/sheet${n}.xml"/>`)}</Relationships>`],
+    ...sheets.map(([, rows], i) => [`xl/worksheets/sheet${i + 1}.xml`, sheet(rows)])
+  ]);
+}
+async function copyText(text) {
+  try { await navigator.clipboard.writeText(text); return true; }
+  catch (e) {
+    const area = document.createElement("textarea");
+    area.value = text; document.body.appendChild(area); area.select();
+    const ok = document.execCommand("copy");
+    area.remove(); return ok;
+  }
+}
+async function saveFile(file) {
+  if (navigator.canShare && navigator.canShare({ files: [file] })) {
+    try { return await navigator.share({ files: [file] }); }
+    catch (e) { if (e.name === "AbortError") return; }
+  }
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(file); a.download = file.name;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+}
+async function exportExcel() {
+  if (!live().length) return toast(tr("Пока нечего выгружать"));
+  const pick = await ask(`<b>${tr("Выгрузка в Excel")}</b><p style="font-size:13px;color:var(--mu)">${tr("Если файл не сохранился, скопируй таблицу и вставь её в Excel или Google Таблицы.")}</p>`, [tr("Сохранить файл Excel"), tr("Скопировать таблицу")]);
+  if (pick.i === 0) await saveFile(new File(xlsx(tables()), `${APP_NAME}-${today()}.xlsx`, { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }));
+  if (pick.i === 1) {
+    // апостроф не даёт таблице принять текст за формулу
+    const cell = v => typeof v === "number" ? String(v).replace(".", ",") : String(v).replace(/[\t\r\n]+/g, " ").replace(/^[=+\-@]/, "'$&");
+    const ok = await copyText(tables()[0][1].map(r => r.map(cell).join("\t")).join("\n"));
+    toast(ok ? tr("Таблица скопирована") : tr("Не удалось скопировать"));
+  }
+}
+
 // ---------- корзина ----------
 function trash() {
   $("app").innerHTML = `<div class="scroll">
-    <div class="head"><button class="back" id="back" aria-label="Назад">${icon("chevron-left")}</button><span>Корзина</span><span style="width:52px"></span></div>
+    <div class="head"><button class="back" id="back" aria-label="${tr("Назад")}">${icon("chevron-left")}</button><span>${tr("Корзина")}</span><span style="width:52px"></span></div>
     <div id="body"></div></div>`;
   $("back").onclick = () => go("pop", settings);
   const draw = () => {
     const list = db.ops.filter(o => o.del).sort((a, b) => b.del - a.del);
-    $("body").innerHTML = list.length ? "" : `<div class="center" style="padding:40px 0;color:var(--mu)">Корзина пустая</div>`;
+    $("body").innerHTML = list.length ? "" : `<div class="center" style="padding:40px 0;color:var(--mu)">${tr("Корзина пустая")}</div>`;
     list.forEach(o => {
       const box = document.createElement("div"), days = Math.max(1, Math.ceil((o.del + 21 * 864e5 - Date.now()) / 864e5));
       box.className = "box";
-      box.innerHTML = `<div style="display:flex;justify-content:space-between;gap:8px"><span>${esc(o.cat)}</span><b>${money(o.sum)} ${prefs.currency}</b></div>
-        <div style="font-size:12px;color:var(--mu);margin:4px 0 10px">${o.date.split("-").reverse().join(".")} · ${esc(accName(o.acc))} · осталось дней: ${days}</div>
-        <div style="display:flex;gap:8px"><button class="btn">Восстановить</button><button class="btn" style="color:var(--red)">Удалить навсегда</button></div>`;
+      box.innerHTML = `<div style="display:flex;justify-content:space-between;gap:8px"><span>${esc(nm(o.cat))}</span><b>${money(o.sum)} ${prefs.currency}</b></div>
+        <div style="font-size:12px;color:var(--mu);margin:4px 0 10px">${o.date.split("-").reverse().join(".")} · ${esc(nm(accName(o.acc)))} · ${tr("осталось дней: {n}", { n: days })}</div>
+        <div style="display:flex;gap:8px"><button class="btn">${tr("Восстановить")}</button><button class="btn" style="color:var(--red)">${tr("Удалить навсегда")}</button></div>`;
       const [restore, erase] = box.querySelectorAll("button");
-      restore.onclick = async () => { if (await commit(() => delete db.ops.find(x => x.id === o.id).del)) { draw(); toast("Восстановлено"); } };
+      restore.onclick = async () => { if (await commit(() => delete db.ops.find(x => x.id === o.id).del)) { draw(); toast(tr("Восстановлено")); } };
       let sure = false;
       erase.onclick = async () => {
-        if (!sure) { sure = true; return erase.textContent = "Точно удалить?"; }
+        if (!sure) { sure = true; return erase.textContent = tr("Точно удалить?"); }
         if (await commit(() => db.ops = db.ops.filter(x => x.id !== o.id))) draw();
       };
       $("body").appendChild(box);
@@ -1017,14 +1473,40 @@ const HADITHS = [
 ["قَالَ اللَّهُ أَنْفِقْ يَا ابْنَ آدَمَ أُنْفِقْ عَلَيْكَ", "Аллах сказал: «Расходуй, о сын Адама, и Я буду расходовать на тебя».", "Сахих аль-Бухари, 5352"],
 ["عَلَى كُلِّ مُسْلِمٍ صَدَقَةٌ. فَقَالُوا يَا نَبِيَّ اللَّهِ فَمَنْ لَمْ يَجِدْ قَالَ يَعْمَلُ بِيَدِهِ فَيَنْفَعُ نَفْسَهُ وَيَتَصَدَّقُ. قَالُوا فَإِنْ لَمْ يَجِدْ قَالَ يُعِينُ ذَا الْحَاجَةِ الْمَلْهُوفَ. قَالُوا فَإِنْ لَمْ يَجِدْ. قَالَ فَلْيَعْمَلْ بِالْمَعْرُوفِ، وَلْيُمْسِكْ عَنِ الشَّرِّ فَإِنَّهَا لَهُ صَدَقَةٌ", "«Каждый мусульманин должен давать садаку». Спросили: «А если ему нечего дать?» Он сказал: «Пусть трудится своими руками, принесёт пользу себе и подаст милостыню». «А если не сможет?» - «Пусть поможет нуждающемуся, попавшему в беду». «А если и этого не найдёт?» - «Пусть делает добро и удерживается от зла, это будет его садакой».", "Сахих аль-Бухари, 1445"]
 ];
+// смысл хадисов на кыргызском и английском (по порядку HADITHS)
+const MEANINGS = [
+["Садака мүлктү эч качан азайтпайт. Кечирген пендеге Аллах урматты гана көбөйтөт, ал эми Аллах үчүн момундук кылган адамды Аллах сөзсүз бийиктетет.", "Charity never decreases wealth. Allah only increases in honour a servant who forgives, and whoever humbles himself for Allah, Allah raises him."],
+["Жарым курма менен болсо да өзүңөрдү Тозоктон сактагыла.", "Protect yourselves from the Fire, even with half a date."],
+["Пенделер таң атырган ар бир күнү эки периште түшөт. Бири: «Аллахым, сарптаган адамга ордун толтуруп бер», экинчиси: «Аллахым, кармап калган адамдын мүлкүн кемит» дейт.", "Every day the servants wake up, two angels come down. One says: “O Allah, give the one who spends a replacement”, and the other: “O Allah, give the one who withholds a loss”."],
+["Жогорку кол төмөнкү колдон жакшы. Кароосуңда тургандардан башта. Эң жакшы садака - жетиштүүлүктөн берилгени. Ким сурабоого аракет кылса, Аллах аны сактайт, ким өзүндө бар нерсеге канааттанса, Аллах аны бай кылат.", "The upper hand is better than the lower hand. Start with those you support. The best charity is given out of sufficiency. Whoever seeks to refrain from asking, Allah keeps him from it, and whoever seeks to be self-sufficient, Allah makes him so."],
+["Жакшы сөз - садака, намазга карай ар бир кадам - садака, жолдогу тоскоолду алып салуу - садака.", "A good word is charity, every step towards prayer is charity, and removing something harmful from the road is charity."],
+["Ар бир жакшы иш - садака.", "Every act of kindness is charity."],
+["Адам каза болгондо анын амалдары үзүлөт, үчөөнөн башкасы: уланып турган садака, пайдасы тийген илим жана ага дуба кылган салих перзент.", "When a person dies, their deeds end except for three: ongoing charity, knowledge that benefits, or a righteous child who prays for them."],
+["Ким адал тапканынан бир курмага татырлык садака берсе, - Аллахка таза нерсе гана көтөрүлөт - Аллах аны оң колу менен кабыл алып, силер кулунду өстүргөндөй, ээси үчүн тоодой болгонго чейин өстүрөт.", "Whoever gives in charity the value of a date from honest earnings - and only what is good ascends to Allah - Allah accepts it with His right hand and nurtures it for the giver, as one of you raises a foal, until it becomes like a mountain."],
+["Кайсы садаканын сообу чоң деген суроого ал мындай деди: «Дениң сак, мүлкүңдү кызганып, кедейликтен коркуп, байлыктан үмүт кылып турганда бергениң. Жан алкымга келгенде: баланчага мынча, түкүнчөгө мынча дегенге чейин кечиктирбе, анткени ал мүлк эми башканыкы».", "Asked which charity has the greatest reward, he said: “That which you give while healthy and attached to your wealth, fearing poverty and hoping for riches. Do not delay until the soul reaches the throat and you say: so much for this one and so much for that one, when it already belongs to another.”"],
+["Аллах Өзүнүн көлөкөсүнөн башка көлөкө болбогон Күнү көлөкөсүнө ала турган жети адамдын бири - садаканы ушунчалык жашыруун бергендиктен, оң колу эмне сарптаганын сол колу билбей калган киши.", "Among the seven whom Allah will shade on the Day when there is no shade but His is a person who gave charity so secretly that the left hand did not know what the right hand spent."],
+["Аллах жолунда сарптаган динар, кул азат кылууга сарптаган динар, бечарага садака кылган динар жана үй-бүлөңө сарптаган динардын ичинен сообу эң чоңу - үй-бүлөңө сарптаганың.", "Of a dinar spent in the way of Allah, a dinar spent to free a slave, a dinar given to a poor person and a dinar spent on your family, the greatest in reward is the one spent on your family."],
+["Адам Аллахтын сообун үмүт кылып үй-бүлөсүнө сарптаса, бул ал үчүн садака болот.", "When a man spends on his family hoping for reward from Allah, it counts as charity for him."],
+["Мусулман бак тигип же эгин эксе, андан куш, адам же жаныбар жесе, бул ал үчүн садака болот.", "If a Muslim plants a tree or sows seeds and a bird, a person or an animal eats from it, it is charity for him."],
+["Сарпта, санап эсептебе, болбосо Аллах да сага санап берет. Жыйып жашырба, болбосо Аллах да сенден кармап калат.", "Spend and do not keep count, or Allah will keep count with you. Do not hoard, or Allah will withhold from you."],
+["Аллах айтты: «Эй Адам уулу, сарпта, Мен да сага сарптайм».", "Allah said: “Spend, O son of Adam, and I will spend on you.”"],
+["«Ар бир мусулман садака бериши керек». «Бере турган нерсеси жок болсочу?» - дешти. «Колу менен эмгектенип, өзүнө пайда алып келсин жана садака берсин». «Колунан келбесечи?» - «Муктаж болуп, кыйналган адамга жардам берсин». «Муну да таппасачы?» - «Жакшылык кылып, жамандыктан тыйылсын, бул ал үчүн садака».", "“Every Muslim must give charity.” They asked: “And if he has nothing?” He said: “Let him work with his hands, benefit himself and give charity.” “If he cannot?” - “Let him help someone in distress.” “If he finds none of this?” - “Let him do good and refrain from evil; that is charity for him.”"]
+];
+const BOOKS = {
+  "Сахих аль-Бухари": ["Сахих аль-Бухари", "Sahih al-Bukhari", "صحيح البخاري"],
+  "Сахих Муслим": ["Сахих Муслим", "Sahih Muslim", "صحيح مسلم"]
+};
 function celebrate(n) {
-  const [arabic, text, source] = HADITHS[n % HADITHS.length];
+  const [arabic, ru, source] = HADITHS[n % HADITHS.length];
+  const text = li() < 0 ? ru : (MEANINGS[n % HADITHS.length] || [])[li()] || "";
+  const [book, number] = source.split(", ");
+  const from = (BOOKS[book] && li() >= 0 ? BOOKS[book][li()] : book) + ", " + number;
   const win = document.createElement("div");
   win.className = "party";
-  win.innerHTML = `<div role="dialog" aria-label="Садака отмечена">
+  win.innerHTML = `<div role="dialog" aria-label="${tr("Садака отмечена")}">
     <p lang="ar" dir="rtl" style="font-size:22px;line-height:2;margin:0 0 14px">${arabic}</p>
-    <p style="font-size:15px;line-height:1.55;margin:0">${text}</p>
-    <p style="font-size:12px;color:var(--mu);margin:10px 0 0">${source}</p></div>`;
+    <p style="font-size:15px;line-height:1.55;margin:0">${prefs.lang === "ar" ? "" : text}</p>
+    <p style="font-size:12px;color:var(--mu);margin:10px 0 0">${from}</p></div>`;
   if (!still) for (let i = 0; i < 44; i++) {
     const s = document.createElement("i"), size = 5 + Math.random() * 6;
     s.style.cssText = `left:${Math.random() * 100}%;width:${size}px;height:${size}px;background:${["#6fd39a","#f4f5f6","#8fc7d6","#e8896a"][i % 4]}`;
@@ -1041,20 +1523,24 @@ function settings() {
   const first = !configured;
   const options = (list, current) => list.map(([v, n]) => `<option value="${v}"${v === current ? " selected" : ""}>${n}</option>`).join("");
   $("app").innerHTML = `<div class="scroll">
-    <div style="display:flex;align-items:center;justify-content:space-between;font-size:17px;font-weight:700;margin-bottom:10px"><span style="width:52px"></span><span>Настройки</span><span style="width:52px"></span></div>
-    <div class="row">${icon("currency-dollar")}<label for="cur">Валюта</label><select id="cur">${options(CURRENCIES.map(c => [c, c]), prefs.currency)}</select></div>
-    <div class="row">${icon("palette")}<label for="th">Тема</label><select id="th">${options(Object.entries(THEMES).map(([k, v]) => [k, v[0]]), prefs.theme)}</select></div>
-    <button class="row" id="look">${icon("credit-card")}<span class="grow">Дизайн карты</span><b>Выбрать дизайн</b>${icon("chevron-right")}</button>
-    <div class="row">${icon("calendar")}<label for="day">Начало месяца, число</label><input id="day" type="text" inputmode="numeric" maxlength="2"></div>
-    ${first ? "" : `<div class="row">${icon("heart-handshake")}<label for="goal">Цель садака в месяц</label><input id="goal" type="text" inputmode="decimal" autocomplete="off" placeholder="0"></div>
-    <button class="row" id="bin">${icon("trash")}<span class="grow">Корзина</span><b>${db.ops.filter(o => o.del).length}</b>${icon("chevron-right")}</button>`}
-    <button class="row" id="tap">${icon("eye-off")}<span class="grow">Скрывать суммы нажатием</span><b id="tapv"></b></button>
-    ${first ? "" : `<button class="row" id="newpin">${icon("password")}<span class="grow">Сменить пин-код</span>${icon("chevron-right")}</button>`}
-    <div class="note">Всё это можно изменить позже.</div>
-    <button class="main" id="done" style="margin-top:18px">${first ? "Продолжить" : "Готово"}</button></div>`;
-  const tapv = () => $("tapv").textContent = prefs.tapHide ? "Вкл" : "Выкл";
+    <div style="display:flex;align-items:center;justify-content:space-between;font-size:17px;font-weight:700;margin-bottom:10px"><span style="width:52px"></span><span>${tr("Настройки")}</span><span style="width:52px"></span></div>
+    <div class="row">${icon("language")}<label for="lang">${tr("Язык")}</label><select id="lang">${options(LANGS, prefs.lang)}</select></div>
+    <div class="row">${icon("currency-dollar")}<label for="cur">${tr("Валюта")}</label><select id="cur">${options(CURRENCIES.map(c => [c, c]), prefs.currency)}</select></div>
+    <div class="row">${icon("palette")}<label for="th">${tr("Тема")}</label><select id="th">${options(Object.entries(THEMES).map(([k, v]) => [k, tr(v[0])]), prefs.theme)}</select></div>
+    <button class="row" id="look">${icon("credit-card")}<span class="grow">${tr("Дизайн карты")}</span><b>${tr("Выбрать дизайн")}</b>${icon("chevron-right")}</button>
+    <div class="row">${icon("calendar")}<label for="day">${tr("Начало месяца, число")}</label><input id="day" type="text" inputmode="numeric" maxlength="2"></div>
+    ${first ? "" : `<div class="row">${icon("heart-handshake")}<label for="goal">${tr("Цель садака в месяц")}</label><input id="goal" type="text" inputmode="decimal" autocomplete="off" placeholder="0"></div>
+    <button class="row" id="bin">${icon("trash")}<span class="grow">${tr("Корзина")}</span><b>${db.ops.filter(o => o.del).length}</b>${icon("chevron-right")}</button>`}
+    <button class="row" id="tap">${icon("eye-off")}<span class="grow">${tr("Скрывать суммы нажатием")}</span><b id="tapv"></b></button>
+    ${first ? "" : `<button class="row" id="newpin">${icon("password")}<span class="grow">${tr("Сменить пин-код")}</span>${icon("chevron-right")}</button>`}
+    ${first ? "" : `<button class="row" id="excel">${icon("file-spreadsheet")}<span class="grow">${tr("Выгрузка в Excel")}</span>${icon("chevron-right")}</button>`}
+    <div class="note">${tr("Всё это можно изменить позже.")}</div>
+    <button class="main" id="done" style="margin-top:18px">${first ? tr("Продолжить") : tr("Готово")}</button></div>`;
+  const tapv = () => $("tapv").textContent = prefs.tapHide ? tr("Вкл") : tr("Выкл");
   tapv();
   $("day").value = prefs.monthStart;
+  $("lang").onchange = e => { prefs.lang = e.target.value; applyLang(); if (configured) save("prefs", JSON.stringify(prefs)); settings(); };
+  if (!first) $("excel").onclick = exportExcel;
   $("cur").onchange = e => changeCurrency(e.target);
   $("th").onchange = e => { prefs.theme = e.target.value; applyTheme(); };
   $("day").oninput = e => {
@@ -1073,7 +1559,7 @@ function settings() {
     goal.oninput = () => goal.value = cleanSum(goal.value);
     goal.onchange = async () => {
       const v = cents(goal.value || "0");
-      if (await commit(() => { db.sadaka = db.sadaka || { target: 0, paid: {} }; db.sadaka.target = v; })) toast("Цель сохранена");
+      if (await commit(() => { db.sadaka = db.sadaka || { target: 0, paid: {} }; db.sadaka.target = v; })) toast(tr("Цель сохранена"));
     };
     $("bin").onclick = () => go("push", trash);
   }
@@ -1086,11 +1572,11 @@ function settings() {
 
 // ---------- главный экран ----------
 const navBar = (active = "home") => `<nav>
-  <button id="gohome" data-nav="home" aria-label="Главная">${icon("home")}</button>
-  <button id="hist" data-nav="list" aria-label="История">${icon("history")}</button>
-  <button class="plus" id="plus" aria-label="Добавить операцию"><span>${icon("plus")}</span></button>
-  <button id="stats" data-nav="stats" aria-label="Аналитика">${icon("chart-bar")}</button>
-  <button id="profile" data-nav="settings" aria-label="Настройки">${icon("user")}</button></nav>`.replace(`data-nav="${active}"`, `data-nav="${active}" aria-current="page"`);
+  <button id="gohome" data-nav="home" aria-label="${tr("Главная")}">${icon("home")}</button>
+  <button id="hist" data-nav="list" aria-label="${tr("История")}">${icon("history")}</button>
+  <button class="plus" id="plus" aria-label="${tr("Добавить операцию")}"><span>${icon("plus")}</span></button>
+  <button id="stats" data-nav="stats" aria-label="${tr("Аналитика")}">${icon("chart-bar")}</button>
+  <button id="profile" data-nav="settings" aria-label="${tr("Настройки")}">${icon("user")}</button></nav>`.replace(`data-nav="${active}"`, `data-nav="${active}" aria-current="page"`);
 function setNav(active) {
   document.querySelectorAll("nav [data-nav]").forEach(b => b.dataset.nav === active ? b.setAttribute("aria-current", "page") : b.removeAttribute("aria-current"));
 }
@@ -1101,29 +1587,28 @@ function wire() {
   $("profile").onclick = () => go("push", settings);
   $("hist").onclick = () => { if (here("hist")) return; monthShift = 0; go("push", () => history("list")); };
   $("stats").onclick = () => { if (here("stats")) return; monthShift = 0; go("push", () => history("stats")); };
-  document.querySelectorAll(".soon").forEach(b => b.onclick = () => toast("Добавим на следующих шагах"));
+  document.querySelectorAll(".soon").forEach(b => b.onclick = () => toast(tr("Добавим на следующих шагах")));
 }
 function home() {
   returnTo = () => home();
-  const month = new Date().toLocaleDateString("ru-RU", { month: "long" });
-  $("app").innerHTML = `<div class="scroll">
+    $("app").innerHTML = `<div class="scroll">
     <div style="display:flex;justify-content:space-between;align-items:center;font-size:15px;font-weight:500;margin-bottom:8px">
-      <span>${month[0].toUpperCase() + month.slice(1)} ${new Date().getFullYear()}</span>
-      <span style="display:flex;font-size:21px"><button id="eye" style="width:44px;height:36px" aria-label="Скрыть суммы"></button><button class="soon" style="width:36px;height:36px" aria-label="Напоминания">${icon("bell")}</button></span></div>
+      <span>${monthName(new Date())} ${new Date().getFullYear()}</span>
+      <span style="display:flex;font-size:21px"><button id="eye" style="width:44px;height:36px" aria-label="${tr("Скрыть суммы")}"></button><button class="soon" style="width:36px;height:36px" aria-label="${tr("Напоминания")}">${icon("bell")}</button></span></div>
     <div class="cardbox"><div id="card"></div><div id="adots" aria-hidden="true"></div></div>
     <div style="display:flex;justify-content:space-between;margin-top:14px;font-size:13px;font-weight:500">
-      <div>Доходы<div id="inc" style="font-size:19px;font-weight:700;color:var(--gr)"></div></div>
-      <div style="text-align:right">Расходы<div id="exp" style="font-size:19px;font-weight:700;color:var(--red)"></div></div></div>
+      <div>${tr("Доходы")}<div id="inc" style="font-size:19px;font-weight:700;color:var(--gr)"></div></div>
+      <div style="text-align:end">${tr("Расходы")}<div id="exp" style="font-size:19px;font-weight:700;color:var(--red)"></div></div></div>
     <div style="display:grid;grid-template-columns:repeat(5,1fr);text-align:center;font-size:12px;font-weight:700;padding:18px 0 10px">
-      ${[["arrows-exchange","Перевод"],["cash","Долги"],["target","Цели"],["heart-handshake","Садака"],["dots","Ещё"]].map(([c,l]) => `<button class="" data-tile="${l}"><div class="tile">${icon(c)}</div>${l}</button>`).join("")}</div>
+      ${[["arrows-exchange","Перевод"],["cash","Долги"],["target","Цели"],["heart-handshake","Садака"],["dots","Ещё"]].map(([c,l]) => `<button class="" data-tile="${l}"><div class="tile">${icon(c)}</div>${tr(l)}</button>`).join("")}</div>
     <div id="ops" style="border-top:1px solid var(--ln)"></div></div>
     ${navBar()}`;
 
   const sums = () => {
     $("eye").innerHTML = icon(hidden ? "eye-off" : "eye");
-    $("inc").textContent = hidden ? "••••" : "+" + money(sumOf("i"));
+    $("inc").textContent = hidden ? "••••" : LRM + "+" + money(sumOf("i"));
     $("exp").textContent = shown(sumOf("e"));
-    $("ops").innerHTML = ""; opList($("ops"), live().sort((a, b) => b.date.localeCompare(a.date)).slice(0, 30), shown, "Пока нет операций");
+    $("ops").innerHTML = ""; opList($("ops"), live().sort((a, b) => b.date.localeCompare(a.date)).slice(0, 30), shown, tr("Пока нет операций"));
     $("adots").innerHTML = db.acc.length > 1 ? db.acc.map(a => `<span class="${a.id === current().id ? "on" : ""}"></span>`).join("") : "";
     drawCard();
   };
@@ -1144,7 +1629,7 @@ function home() {
     t.style.opacity = String(1 - Math.min(Math.abs(v) / 260, 1));
   };
   const switchAccount = step => {
-    if (db.acc.length < 2) { lift(0, true); return toast("Добавь ещё один счёт в разделе «Ещё»"); }
+    if (db.acc.length < 2) { lift(0, true); return toast(tr("Добавь ещё один счёт в разделе «Ещё»")); }
     sliding = true;
     lift(-step * 220, true);
     setTimeout(() => {
@@ -1179,18 +1664,19 @@ function home() {
 
 // ---------- запуск ----------
 async function start() {
-  $("app").innerHTML = `<div class="scroll center" style="padding-top:40%;color:var(--mu)">Загрузка…</div>`;
+  $("app").innerHTML = `<div class="scroll center" style="padding-top:40%;color:var(--mu)">${tr("Загрузка…")}</div>`;
   try {
     const saved = await store.get("auth");
     auth = saved ? JSON.parse(saved) : null;
     card = (Number(await store.get("card")) || 0) % D.length;
     const p = await store.get("prefs");
-    if (p) { Object.assign(prefs, JSON.parse(p)); configured = true; applyTheme(); }
+    if (p) { Object.assign(prefs, JSON.parse(p)); configured = true; applyTheme(); applyLang(); }
     await loadData();
     if (db.cur) prefs.currency = db.cur;
     sel = (await store.get("sel")) || "main";
+    sync();
   } catch (e) {
-    $("app").innerHTML = `<div class="scroll center" style="padding-top:35%"><p>Не получилось загрузить данные. Проверь интернет.</p><button class="main" id="retry">Повторить</button></div>`;
+    $("app").innerHTML = `<div class="scroll center" style="padding-top:35%"><p>${tr("Не получилось загрузить данные. Проверь интернет.")}</p><button class="main" id="retry">${tr("Повторить")}</button></div>`;
     $("retry").onclick = start;
     return;
   }
