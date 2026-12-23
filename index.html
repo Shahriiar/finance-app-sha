@@ -34,7 +34,7 @@ select,input{font:inherit;width:100%;height:44px;padding:0 12px;margin:6px 0 12p
 .design{text-align:center;font-size:12px;padding:5px;border-radius:16px;border:2px solid transparent}
 .design span{display:block;margin-top:6px}
 .design[aria-pressed="true"]{border-color:var(--tx)}
-.tile{width:52px;height:52px;margin:0 auto 6px;border-radius:14px;background:var(--tile);border:1px solid var(--ln);display:flex;align-items:center;justify-content:center;font-size:23px}
+.tile{width:52px;height:52px;margin:0 auto 6px;border-radius:14px;background:var(--tile);border:1px solid var(--ln);display:flex;align-items:center;justify-content:center;font-size:25px;-webkit-text-stroke:.6px}
 nav{display:flex;width:100%;align-items:center;padding:6px 0 calc(8px + env(safe-area-inset-bottom));font-size:24px;background:var(--bg);border-top:1px solid var(--ln)}
 nav button:not([aria-current]):not(.plus){color:var(--mu)}
 nav button{flex:1;height:54px;display:flex;align-items:center;justify-content:center}
@@ -91,6 +91,8 @@ html,body{overscroll-behavior:none}
 .row{display:flex;align-items:center;gap:10px;min-height:54px;border-bottom:1px solid var(--ln);font-size:14px;font-weight:500;width:100%;text-align:left}
 .row i{font-size:20px}.row label,.row .grow{flex:1}.row select,.row input{width:150px;margin:0;height:38px}
 .note{font-size:12px;color:var(--mu);margin-top:6px}
+.box>button[aria-expanded]::after{content:"";display:block;width:8px;height:8px;margin:6px auto 4px;border:solid var(--mu);border-width:0 2px 2px 0;transform:rotate(45deg)}
+.box>button[aria-expanded="true"]::after{margin:10px auto 0;transform:rotate(225deg)}
 </style>
 </head>
 <body>
@@ -819,7 +821,8 @@ function plans(tab) {
       button(way, "Отметить", async () => {
         const v = cents($("sv").value || "0");
         if (!(v > 0)) return error("Введите сумму");
-        if (await change(x => x.paid[key(0)] = (x.paid[key(0)] || 0) + v)) { openId = null; draw(); celebrate(); }
+        const turn = data.turn || 0;
+        if (await change(x => { x.paid[key(0)] = (x.paid[key(0)] || 0) + v; x.turn = turn + 1; })) { openId = null; draw(); celebrate(turn); }
       }, true);
     } else if (way) {
       way.innerHTML = numberField("st", "Цель в месяц, " + prefs.currency) + `<div style="font-size:12px;color:var(--mu);margin-bottom:8px">Потом цель меняется в настройках.</div>`;
@@ -906,7 +909,7 @@ function convertAll(rates, from, to) {
     const v = obj[prop];
     if (!v) return;
     let o = db.orig[key];
-    if (!o || o[2] !== v) o = [from, v];
+    if (!o || o[2] !== v || !rates[o[0]]) o = [from, v];
     const next = o[0] === to ? o[1] : Math.max(1, Math.round(o[1] * rates[to] / rates[o[0]]));
     db.orig[key] = [o[0], o[1], next];
     obj[prop] = next;
@@ -918,18 +921,23 @@ function convertAll(rates, from, to) {
   (db.goals || []).forEach(g => { one("n:" + g.id, g, "need"); one("h:" + g.id, g, "have"); });
   if (db.sadaka) { one("s", db.sadaka, "target"); Object.keys(db.sadaka.paid).forEach(k => one("p:" + k, db.sadaka.paid, k)); }
 }
-function ask(html, yes) {
+// всплывающее окно: вернёт номер нажатой кнопки (-1 - отмена) и то, что введено в поле
+function ask(html, buttons) {
   return new Promise(done => {
     const win = document.createElement("div");
     win.className = "modal";
-    win.innerHTML = `<div role="dialog"><div style="margin-bottom:14px">${html}</div><button class="main" id="yes">${yes}</button><button class="link" id="no">Отмена</button></div>`;
+    win.innerHTML = `<div role="dialog"><div style="margin-bottom:14px">${html}</div>${buttons.map(b => `<button class="main" style="margin-bottom:8px">${b}</button>`).join("")}<button class="link">Отмена</button></div>`;
     document.body.appendChild(win);
-    const close = answer => { win.remove(); done(answer); };
-    win.querySelector("#yes").onclick = () => close(true);
-    win.querySelector("#no").onclick = () => close(false);
-    win.onclick = e => { if (e.target === win) close(false); };
+    const input = win.querySelector("input");
+    if (input) input.oninput = () => input.value = input.value.replace(/[^\d.,]/g, "");
+    const close = i => { win.remove(); done({ i, value: input ? input.value : "" }); };
+    win.querySelectorAll(".main").forEach((b, i) => b.onclick = () => close(i));
+    win.querySelector(".link").onclick = () => close(-1);
+    win.onclick = e => { if (e.target === win) close(-1); };
   });
 }
+const STRENGTH = ["EUR", "USD", "AED", "RUB", "KGS"]; // чтобы курс писался привычно: 1 USD = 87 KGS
+const rateText = n => n.toLocaleString("ru-RU", { maximumFractionDigits: 4 });
 async function changeCurrency(select) {
   const from = prefs.currency, to = select.value, back = () => select.value = from;
   if (hasMoney()) {
@@ -937,10 +945,25 @@ async function changeCurrency(select) {
     select.disabled = true;
     try { data = await getRates(); } catch (e) { data = null; }
     select.disabled = false;
-    if (!data || !data.rates[from] || !data.rates[to]) { back(); return toast("Не удалось получить курс, проверь интернет"); }
-    const one = (data.rates[to] / data.rates[from]).toLocaleString("ru-RU", { maximumFractionDigits: 4 });
-    if (!await ask(`<b>Пересчитать все суммы в ${to}?</b><p>1 ${from} = ${one} ${to}<br><span style="font-size:13px;color:var(--mu)">Курс на ${data.date}. <a href="https://www.exchangerate-api.com" target="_blank" style="color:inherit">Rates By Exchange Rate API</a></span></p>`, "Пересчитать")) return back();
-    if (!await commit(() => { convertAll(data.rates, from, to); db.cur = to; })) return back();
+    const [strong, weak] = STRENGTH.indexOf(from) < STRENGTH.indexOf(to) ? [from, to] : [to, from];
+    const market = data && data.rates[strong] && data.rates[weak] ? data.rates[weak] / data.rates[strong] : 0;
+    const info = market
+      ? `1 ${strong} = ${rateText(market)} ${weak}<br><span style="font-size:13px;color:var(--mu)">Курс биржи на ${data.date}. <a href="https://www.exchangerate-api.com" target="_blank" style="color:inherit">Rates By Exchange Rate API</a></span>`
+      : `<span style="font-size:13px;color:var(--mu)">Курс биржи не загрузился, можно ввести свой.</span>`;
+    const way = await ask(`<b>Пересчитать суммы из ${from} в ${to}</b><p>${info}</p>`, market ? ["По курсу биржи", "По своему курсу"] : ["По своему курсу"]);
+    if (way.i < 0) return back();
+    const own = !market || way.i === 1;
+    let rate = market;
+    if (own) {
+      const typed = await ask(`<label for="rate" style="display:block;font-weight:700;margin-bottom:8px">Свой курс: 1 ${strong} = сколько ${weak}?</label><input id="rate" inputmode="decimal" autocomplete="off" placeholder="${market ? rateText(market) : "Курс"}">`, ["Дальше"]);
+      if (typed.i < 0) return back();
+      rate = Number(typed.value.replace(",", "."));
+      if (!(rate > 0)) { back(); return toast("Курс не введён"); }
+    }
+    const sure = await ask(`<b>Точно пересчитать все суммы в ${to}?</b><p>1 ${strong} = ${rateText(rate)} ${weak}<br><span style="font-size:13px;color:var(--mu)">${own ? "Твой курс" : "Курс биржи"}</span></p>`, ["Да, пересчитать"]);
+    if (sure.i < 0) return back();
+    const rates = own ? { [strong]: 1, [weak]: rate } : data.rates;
+    if (!await commit(() => { if (own) db.orig = {}; convertAll(rates, from, to); db.cur = to; })) return back();
   } else if (!await commit(() => db.cur = to)) return back();
   prefs.currency = to;
   if (configured) save("prefs", JSON.stringify(prefs));
@@ -975,12 +998,33 @@ function trash() {
 }
 
 // ---------- праздник после садака ----------
-function celebrate() {
+// арабский текст, перевод, источник
+const HADITHS = [
+["مَا نَقَصَتْ صَدَقَةٌ مِنْ مَالٍ، وَمَا زَادَ اللهُ عَبْدًا بِعَفْوٍ إِلَّا عِزًّا، وَمَا تَوَاضَعَ أَحَدٌ لِلهِ إِلَّا رَفَعَهُ اللهُ", "Милостыня (садака) ничуть не уменьшает богатства. Аллах не добавит (Своему) рабу, прощающему других, ничего, кроме славы, а любого, кто проявляет смирение ради Аллаха, Аллах непременно возвышает.", "Сахих Муслим, 2588"],
+["اتَّقُوا النَّارَ وَلَوْ بِشِقِّ تَمْرَةٍ", "Защищайтесь от Огня, даже половинкой финика.", "Сахих аль-Бухари, 1417"],
+["مَا مِنْ يَوْمٍ يُصْبِحُ الْعِبَادُ فِيهِ إِلاَّ مَلَكَانِ يَنْزِلاَنِ فَيَقُولُ أَحَدُهُمَا اللَّهُمَّ أَعْطِ مُنْفِقًا خَلَفًا، وَيَقُولُ الآخَرُ اللَّهُمَّ أَعْطِ مُمْسِكًا تَلَفًا", "Каждый день, когда рабы Аллаха встречают утро, спускаются два ангела. Один говорит: «О Аллах, возмести тому, кто расходует», а другой: «О Аллах, пошли убыль тому, кто удерживает».", "Сахих аль-Бухари, 1442"],
+["الْيَدُ الْعُلْيَا خَيْرٌ مِنَ الْيَدِ السُّفْلَى، وَابْدَأْ بِمَنْ تَعُولُ، وَخَيْرُ الصَّدَقَةِ عَنْ ظَهْرِ غِنًى، وَمَنْ يَسْتَعْفِفْ يُعِفَّهُ اللَّهُ، وَمَنْ يَسْتَغْنِ يُغْنِهِ اللَّهُ", "Высшая рука лучше низшей. Начинай с тех, кто на твоём содержании. Лучшая садака - та, что даётся от достатка. Кто старается не просить, того Аллах убережёт от этого, а кто стремится обходиться своим, того Аллах обогатит.", "Сахих аль-Бухари, 1427"],
+["الْكَلِمَةُ الطَّيِّبَةُ صَدَقَةٌ، وَكُلُّ خَطْوَةٍ يَخْطُوهَا إِلَى الصَّلاَةِ صَدَقَةٌ، وَيُمِيطُ الأَذَى عَنِ الطَّرِيقِ صَدَقَةٌ", "Доброе слово - садака, каждый шаг к молитве - садака, и убрать с дороги то, что мешает, - садака.", "Сахих аль-Бухари, 2989"],
+["كُلُّ مَعْرُوفٍ صَدَقَةٌ", "Всякое доброе дело - садака.", "Сахих аль-Бухари, 6021"],
+["إِذَا مَاتَ الإِنْسَانُ انْقَطَعَ عَنْهُ عَمَلُهُ إِلاَّ مِنْ ثَلاَثَةٍ إِلاَّ مِنْ صَدَقَةٍ جَارِيَةٍ أَوْ عِلْمٍ يُنْتَفَعُ بِهِ أَوْ وَلَدٍ صَالِحٍ يَدْعُو لَهُ", "Когда человек умирает, его дела прекращаются, кроме трёх: непрерывной садаки, знания, которым пользуются, и праведного ребёнка, который молится за него.", "Сахих Муслим, 1631"],
+["مَنْ تَصَدَّقَ بِعَدْلِ تَمْرَةٍ مِنْ كَسْبٍ طَيِّبٍ، وَلاَ يَصْعَدُ إِلَى اللَّهِ إِلاَّ الطَّيِّبُ، فَإِنَّ اللَّهَ يَتَقَبَّلُهَا بِيَمِينِهِ، ثُمَّ يُرَبِّيهَا لِصَاحِبِهِ كَمَا يُرَبِّي أَحَدُكُمْ فَلُوَّهُ، حَتَّى تَكُونَ مِثْلَ الْجَبَلِ", "Кто даст милостыню ценой хотя бы в финик из честно заработанного, а к Аллаху восходит только благое, то Аллах примет её Своей десницей и будет растить для давшего, как вы растите жеребёнка, пока она не станет подобна горе.", "Сахих аль-Бухари, 7430"],
+["أَنْ تَصَدَّقَ وَأَنْتَ صَحِيحٌ شَحِيحٌ، تَخْشَى الْفَقْرَ وَتَأْمُلُ الْغِنَى، وَلاَ تُمْهِلُ حَتَّى إِذَا بَلَغَتِ الْحُلْقُومَ قُلْتَ لِفُلاَنٍ كَذَا، وَلِفُلاَنٍ كَذَا، وَقَدْ كَانَ لِفُلاَنٍ", "На вопрос, какая милостыня приносит самую большую награду, он ответил: «Та, что ты даёшь, будучи здоровым и дорожа своим имуществом, когда боишься бедности и надеешься на богатство. Не откладывай, пока душа не подойдёт к горлу и ты не скажешь: такому-то столько и такому-то столько, а это уже принадлежит такому-то».", "Сахих аль-Бухари, 1419"],
+["رَجُلٌ تَصَدَّقَ بِصَدَقَةٍ فَأَخْفَاهَا حَتَّى لاَ تَعْلَمَ شِمَالُهُ مَا تُنْفِقُ يَمِينُهُ", "Среди семерых, кого Аллах укроет в Своей тени в День, когда не будет тени, кроме Его тени, - человек, подавший милостыню так тайно, что его левая рука не узнала, что потратила правая.", "Сахих аль-Бухари, 1423"],
+["دِينَارٌ أَنْفَقْتَهُ فِي سَبِيلِ اللَّهِ وَدِينَارٌ أَنْفَقْتَهُ فِي رَقَبَةٍ وَدِينَارٌ تَصَدَّقْتَ بِهِ عَلَى مِسْكِينٍ وَدِينَارٌ أَنْفَقْتَهُ عَلَى أَهْلِكَ أَعْظَمُهَا أَجْرًا الَّذِي أَنْفَقْتَهُ عَلَى أَهْلِكَ", "Из динара, потраченного на пути Аллаха, динара на освобождение раба, динара, отданного бедняку, и динара, потраченного на семью, самая большая награда - за тот, что ты потратил на свою семью.", "Сахих Муслим, 995"],
+["إِذَا أَنْفَقَ الرَّجُلُ عَلَى أَهْلِهِ يَحْتَسِبُهَا فَهُوَ لَهُ صَدَقَةٌ", "Когда человек тратит на свою семью, надеясь на награду Аллаха, это для него садака.", "Сахих аль-Бухари, 55"],
+["مَا مِنْ مُسْلِمٍ يَغْرِسُ غَرْسًا، أَوْ يَزْرَعُ زَرْعًا، فَيَأْكُلُ مِنْهُ طَيْرٌ أَوْ إِنْسَانٌ أَوْ بَهِيمَةٌ، إِلاَّ كَانَ لَهُ بِهِ صَدَقَةٌ", "Если мусульманин посадит дерево или посеет семена, и из этого поест птица, человек или животное, это будет для него садакой.", "Сахих аль-Бухари, 2320"],
+["أَنْفِقِي وَلاَ تُحْصِي فَيُحْصِيَ اللَّهُ عَلَيْكِ، وَلاَ تُوعِي فَيُوعِيَ اللَّهُ عَلَيْكِ", "Расходуй и не подсчитывай, а то и Аллах станет считать тебе. И не прячь накопленное, а то и Аллах удержит от тебя.", "Сахих аль-Бухари, 2591"],
+["قَالَ اللَّهُ أَنْفِقْ يَا ابْنَ آدَمَ أُنْفِقْ عَلَيْكَ", "Аллах сказал: «Расходуй, о сын Адама, и Я буду расходовать на тебя».", "Сахих аль-Бухари, 5352"],
+["عَلَى كُلِّ مُسْلِمٍ صَدَقَةٌ. فَقَالُوا يَا نَبِيَّ اللَّهِ فَمَنْ لَمْ يَجِدْ قَالَ يَعْمَلُ بِيَدِهِ فَيَنْفَعُ نَفْسَهُ وَيَتَصَدَّقُ. قَالُوا فَإِنْ لَمْ يَجِدْ قَالَ يُعِينُ ذَا الْحَاجَةِ الْمَلْهُوفَ. قَالُوا فَإِنْ لَمْ يَجِدْ. قَالَ فَلْيَعْمَلْ بِالْمَعْرُوفِ، وَلْيُمْسِكْ عَنِ الشَّرِّ فَإِنَّهَا لَهُ صَدَقَةٌ", "«Каждый мусульманин должен давать садаку». Спросили: «А если ему нечего дать?» Он сказал: «Пусть трудится своими руками, принесёт пользу себе и подаст милостыню». «А если не сможет?» - «Пусть поможет нуждающемуся, попавшему в беду». «А если и этого не найдёт?» - «Пусть делает добро и удерживается от зла, это будет его садакой».", "Сахих аль-Бухари, 1445"]
+];
+function celebrate(n) {
+  const [arabic, text, source] = HADITHS[n % HADITHS.length];
   const win = document.createElement("div");
   win.className = "party";
   win.innerHTML = `<div role="dialog" aria-label="Садака отмечена">
-    <p lang="ar" dir="rtl" style="font-size:22px;line-height:2;margin:0 0 14px">مَا نَقَصَتْ صَدَقَةٌ مِنْ مَالٍ، وَمَا زَادَ اللهُ عَبْدًا بِعَفْوٍ إِلَّا عِزًّا، وَمَا تَوَاضَعَ أَحَدٌ لِلهِ إِلَّا رَفَعَهُ اللهُ</p>
-    <p style="font-size:15px;line-height:1.55;margin:0">Милостыня (садака) ничуть не уменьшает богатства. Аллах не добавит (Своему) рабу, прощающему других, ничего, кроме славы, а любого, кто проявляет смирение ради Аллаха, Аллах непременно возвышает.</p></div>`;
+    <p lang="ar" dir="rtl" style="font-size:22px;line-height:2;margin:0 0 14px">${arabic}</p>
+    <p style="font-size:15px;line-height:1.55;margin:0">${text}</p>
+    <p style="font-size:12px;color:var(--mu);margin:10px 0 0">${source}</p></div>`;
   if (!still) for (let i = 0; i < 44; i++) {
     const s = document.createElement("i"), size = 5 + Math.random() * 6;
     s.style.cssText = `left:${Math.random() * 100}%;width:${size}px;height:${size}px;background:${["#6fd39a","#f4f5f6","#8fc7d6","#e8896a"][i % 4]}`;
@@ -1062,7 +1106,7 @@ function wire() {
 function home() {
   returnTo = () => home();
   const month = new Date().toLocaleDateString("ru-RU", { month: "long" });
-  $("app").innerHTML = `<div id="mark" aria-hidden="true">${logo(300)}</div><div class="scroll">
+  $("app").innerHTML = `<div class="scroll">
     <div style="display:flex;justify-content:space-between;align-items:center;font-size:15px;font-weight:500;margin-bottom:8px">
       <span>${month[0].toUpperCase() + month.slice(1)} ${new Date().getFullYear()}</span>
       <span style="display:flex;font-size:21px"><button id="eye" style="width:44px;height:36px" aria-label="Скрыть суммы"></button><button class="soon" style="width:36px;height:36px" aria-label="Напоминания">${icon("bell")}</button></span></div>
@@ -1070,7 +1114,7 @@ function home() {
     <div style="display:flex;justify-content:space-between;margin-top:14px;font-size:13px;font-weight:500">
       <div>Доходы<div id="inc" style="font-size:19px;font-weight:700;color:var(--gr)"></div></div>
       <div style="text-align:right">Расходы<div id="exp" style="font-size:19px;font-weight:700;color:var(--red)"></div></div></div>
-    <div style="display:grid;grid-template-columns:repeat(5,1fr);text-align:center;font-size:12px;font-weight:500;padding:18px 0 10px">
+    <div style="display:grid;grid-template-columns:repeat(5,1fr);text-align:center;font-size:12px;font-weight:700;padding:18px 0 10px">
       ${[["arrows-exchange","Перевод"],["cash","Долги"],["target","Цели"],["heart-handshake","Садака"],["dots","Ещё"]].map(([c,l]) => `<button class="" data-tile="${l}"><div class="tile">${icon(c)}</div>${l}</button>`).join("")}</div>
     <div id="ops" style="border-top:1px solid var(--ln)"></div></div>
     ${navBar()}`;
