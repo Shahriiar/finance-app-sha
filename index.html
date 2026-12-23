@@ -632,7 +632,7 @@ async function eraseAll() {
   clearTimeout(planTimer);
   while (sending) await new Promise(r => setTimeout(r, 100));
   try {
-    if (SERVER && prefs.botUsed && tg && tg.initData) await fetch(SERVER, { method: "POST", body: JSON.stringify({ initData: tg.initData, items: [], daily: null }) });
+    if (SERVER && (prefs.bot || prefs.botUsed) && tg && tg.initData) await fetch(SERVER, { method: "POST", body: JSON.stringify({ initData: tg.initData, items: [], daily: null }) });
     await store.clearAll();
   } catch (e) { erasing = false; return toast(tr("Не удалось удалить, проверь интернет")); }
   location.reload();
@@ -1968,7 +1968,7 @@ const dueItems = () => {
 };
 let sentPlan = "", planTimer;
 function planReminders() {
-  if (!SERVER || !tg || !tg.initData || !prefs.botUsed) return;
+  if (!SERVER || !tg || !tg.initData || !(prefs.bot || prefs.botUsed)) return;
   clearTimeout(planTimer);
   planTimer = setTimeout(async () => {
     const hello = prefs.name ? prefs.name + ", " : "";
