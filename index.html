@@ -91,6 +91,9 @@ html,body{overscroll-behavior:none}
 .row{display:flex;align-items:center;gap:10px;min-height:54px;border-bottom:1px solid var(--ln);font-size:14px;font-weight:500;width:100%;text-align:left}
 .row i{font-size:20px}.row label,.row .grow{flex:1}.row select,.row input{width:150px;margin:0;height:38px}
 .note{font-size:12px;color:var(--mu);margin-top:6px}
+.row input.box-check{appearance:auto;-webkit-appearance:checkbox;width:24px;height:24px;min-height:0;flex:none;padding:0;margin:0;border:0;background:none;accent-color:var(--gr)}
+.chips{display:flex;align-items:center;gap:8px;overflow-x:auto;margin-top:8px}.chips:empty{display:none}
+.chip{flex:none;min-height:44px;padding:0 14px;border-radius:22px;border:1px solid var(--ln);background:var(--field);font-size:13px;font-weight:700;white-space:nowrap}
 .tip{display:flex;align-items:center;gap:10px;margin:8px 0;padding:10px 12px;border-radius:14px;border:1px solid var(--ln);background:var(--field);font-size:13px;line-height:1.45;text-align:start}
 .tip span{flex:1}.tip button{font-weight:700;min-height:44px;flex:none}
 .check{display:flex;align-items:flex-start;gap:10px;margin:12px 0;font-size:14px;line-height:1.45;text-align:start}
@@ -109,6 +112,7 @@ html,body{overscroll-behavior:none}
 #columns button{flex:1;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:4px}
 #columns span{display:block;width:60%;max-width:28px;border-radius:4px 4px 0 0}
 #columns small{font-size:11px;color:var(--mu)}
+#toast button{margin-inline-start:12px;font-weight:700;min-height:32px;text-decoration:underline}
 #toast{white-space:normal;width:max-content;max-width:90vw;text-align:center;z-index:9}
 [dir=rtl] .ti-chevron-left,[dir=rtl] .ti-chevron-right{transform:scaleX(-1)}
 [dir=rtl] .seg .pill{left:auto;right:4px}
@@ -143,6 +147,16 @@ let prefs = { lang: "ru", agreed: "", seen: [], name: "", toured: false, daily: 
 // ---------- языки: русская фраза -> [кыргызча, english, العربية] ----------
 const LANGS = [["ru","Русский"],["ky","Кыргызча"],["en","English"],["ar","العربية"]];
 const WORDS = {
+"Вернуть": ["Кайтаруу", "Undo", "تراجع"],
+"Записано": ["Жазылды", "Saved", "تم التسجيل"],
+"Пропущено": ["Өткөрүлдү", "Skipped", "تم التخطي"],
+"Повтор убран": ["Кайталоо алынды", "Repeat removed", "أُزيل التكرار"],
+"Убрать повтор": ["Кайталоону алуу", "Remove repeat", "إزالة التكرار"],
+"Повторять каждый месяц": ["Ай сайын кайталоо", "Repeat every month", "تكرار كل شهر"],
+"Каждый месяц": ["Ай сайын", "Every month", "كل شهر"],
+"Часто": ["Көп", "Frequent", "متكرر"],
+"Пора записать: {name} - {a}": ["Жазуу убактысы: {name} - {a}", "Time to record: {name} - {a}", "حان تسجيل: {name} - {a}"],
+"Здесь напоминания и ежемесячные платежи: нажми, чтобы записать или убрать.": ["Бул жерде эскертмелер жана ай сайынкы төлөмдөр: жазуу же алуу үчүн бас.", "Reminders and monthly payments are here: tap one to record or remove it.", "هنا التذكيرات والمدفوعات الشهرية: اضغط للتسجيل أو الإزالة."],
 "Твои данные": ["Сенин маалыматтарың", "Your data", "بياناتك"],
 "Разработчик ANZO обрабатывает твоё имя и записи о деньгах, чтобы приложение работало. Они хранятся в облаке Telegram и на телефоне, пока ты их не сотрёшь. Серверы могут быть в другой стране.": ["ANZO иштеп чыгуучусу колдонмо иштеши үчүн атыңды жана акча жазууларыңды иштетет. Алар сен өчүргөнгө чейин Telegram булутунда жана телефондо сакталат. Серверлер башка өлкөдө болушу мүмкүн.", "The ANZO developer processes your name and money records so the app can work. They are kept in Telegram cloud and on your phone until you erase them. Servers may be in another country.", "يعالج مطور ANZO اسمك وسجلاتك المالية ليعمل التطبيق. تُحفظ في سحابة تيليجرام وعلى هاتفك حتى تمسحها. قد تكون الخوادم في بلد آخر."],
 "Политика конфиденциальности": ["Купуялык саясаты", "Privacy Policy", "سياسة الخصوصية"],
@@ -516,9 +530,16 @@ async function hash(text) {
   return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, "0")).join("");
 }
 let toastTimer;
-function toast(text) {
+function hideToast() { $("toast").style.display = "none"; $("toast").textContent = ""; }
+function toast(text, undo) {
   $("toast").textContent = text; $("toast").style.display = "block";
-  clearTimeout(toastTimer); toastTimer = setTimeout(() => $("toast").style.display = "none", 2500);
+  if (undo) {
+    const b = document.createElement("button");
+    b.type = "button"; b.textContent = tr("Вернуть");
+    b.onclick = () => { hideToast(); undo(); };
+    $("toast").appendChild(b);
+  }
+  clearTimeout(toastTimer); toastTimer = setTimeout(hideToast, undo ? 5000 : 2500);
 }
 // адрес сервера для сообщений от бота (после настройки reminders.gs); пусто - только внутри приложения
 const SERVER = "";
@@ -566,7 +587,7 @@ const TIPS = {
   goals: "Создай цель и пополняй её со счёта: нажми на цель.",
   sadaka: "{name}, поставь цель садаки на месяц и отмечай. Ниже расчёт закята.",
   accounts: "Здесь счета и банки. Нажми на счёт, чтобы увидеть траты и изменить его.",
-  reminders: "Здесь ближайшие напоминания. Можно включить ежедневное.",
+  reminders: "Здесь напоминания и ежемесячные платежи: нажми, чтобы записать или убрать.",
   trash: "Удалённое хранится 21 день. «Выбрать» поможет удалить несколько сразу."
 };
 function tip(id, before) {
@@ -909,7 +930,7 @@ const keep = (json, dirty, edit = 0) => local.set("data", JSON.stringify({ json,
 function merge(there, here) {
   if ((there.cur || "") !== (here.cur || "")) return here;
   const out = { ...there, ...here };
-  ["ops", "acc", "debts", "goals"].forEach(key => {
+  ["ops", "acc", "debts", "goals", "rec"].forEach(key => {
     const all = new Map((there[key] || []).map(x => [x.id, x]));
     (here[key] || []).forEach(x => all.set(x.id, x));
     out[key] = [...all.values()];
@@ -1000,7 +1021,7 @@ const FRAMES = {
 };
 // двигается только содержимое, нижняя панель стоит на месте
 const animate = (kind, ms = 280) => !still && (kind === "up" ? $("app") : $("app").querySelector(".scroll") || $("app")).animate(FRAMES[kind], { duration: kind === "up" ? 360 : ms, easing: "cubic-bezier(.32,.72,0,1)" });
-function go(kind, render) { render(); animate(kind); }
+function go(kind, render) { if ($("toast").querySelector("button")) hideToast(); render(); animate(kind); }
 let closing = false;
 async function closeSheet() {
   if (closing) return;
@@ -1057,6 +1078,47 @@ const cleanSum = v => v.replace(/\./g, ",").replace(/[^\d,]/g, "").replace(/^(\d
 const cleanName = v => v.replace(/[^\p{L}\p{M}\p{N}\s-]/gu, "");
 const cents = v => Math.round(Number(v.replace(",", ".")) * 100);
 
+// ---------- повторы каждый месяц и частые траты ----------
+const nextMonth = (date, day) => {
+  const d = new Date(date + "T00:00"), y = d.getFullYear(), m = d.getMonth() + 1;
+  return iso(new Date(y, m, Math.min(day, new Date(y, m + 1, 0).getDate()))); // 31-е в коротком месяце - последний день
+};
+const recName = r => r.note || nm(r.cat);
+// одинаковые траты (категория, сумма, счёт), записанные хотя бы дважды за 90 дней
+function frequent() {
+  const from = dayShift(today(), -90), seen = new Map();
+  live().forEach(o => {
+    if (o.type !== "e" || o.date < from || o.sad || o.debt || o.goal || !db.cats.e.some(c => c[1] === o.cat)) return;
+    const key = [o.cat, o.sum, o.acc].join("|"), item = seen.get(key) || { cat: o.cat, sum: o.sum, acc: o.acc, n: 0 };
+    item.n++; seen.set(key, item);
+  });
+  return [...seen.values()].filter(x => x.n > 1).sort((a, b) => b.n - a.n).slice(0, 4);
+}
+async function quickAdd(f) {
+  const op = { id: newId(), type: "e", sum: f.sum, cat: f.cat, acc: f.acc, date: today(), note: "" };
+  if (!await commit(() => db.ops.push(op))) return;
+  await closeSheet();
+  toast(tr("Записано"), async () => { if (await commit(() => db.ops = db.ops.filter(o => o.id !== op.id)) && !$("sheet")) returnTo(); });
+}
+async function openRepeat(id) {
+  const r = (db.rec || []).find(x => x.id === id);
+  if (!r) return;
+  const due = r.next <= today();
+  const pick = await ask(`<b>${esc(recName(r))}</b><p style="font-size:14px">${money(r.sum)} ${prefs.currency} · ${esc(nm(accName(r.acc)))} · ${dm(r.next)}</p>`,
+    due ? [tr("Записать"), tr("Пропустить"), tr("Убрать повтор")] : [tr("Убрать повтор")]);
+  if (pick.i < 0) return;
+  const action = due ? ["add", "skip", "remove"][pick.i] : "remove";
+  const ok = await commit(() => {
+    if (action === "remove") return db.rec = db.rec.filter(x => x.id !== id);
+    const z = db.rec.find(x => x.id === id);
+    if (action === "add") db.ops.push({ id: newId(), type: z.type, sum: z.sum, cat: z.cat, acc: z.acc, date: z.next, note: z.note });
+    z.next = nextMonth(z.next, z.day);
+  });
+  if (!ok) return;
+  reminders();
+  toast(tr(action === "add" ? "Записано" : action === "skip" ? "Пропущено" : "Повтор убран"));
+}
+
 // ---------- добавление и правка операции ----------
 function addScreen(op) {
   let type = op ? op.type : "e", cat = op ? op.cat : null, edit = false;
@@ -1066,6 +1128,7 @@ function addScreen(op) {
       <span>${op ? tr("Изменить операцию") : tr("Новая операция")}</span><span style="width:52px"></span></div>
     <div class="scroll">
       <div id="types"></div>
+      <div id="quick" class="chips"></div>
       <div class="center" style="padding:8px 0 4px;word-break:break-all"><span id="am" style="font-size:40px;font-weight:700;display:inline-block"></span> <span style="font-size:15px">${prefs.currency}</span></div>
       <div style="display:flex;justify-content:space-between;font-size:13px"><span>${tr("Категория")}</span><button id="ed" style="color:var(--mu)"></button></div>
       <div id="cats"></div>
@@ -1073,6 +1136,7 @@ function addScreen(op) {
       <label class="row">${icon("building-bank")}<span class="grow">${tr("Счёт")}</span><select id="acc">${db.acc.map(a => `<option value="${a.id}">${esc(nm(a.name))}</option>`).join("")}</select></label>
       <label class="row">${icon("calendar")}<span class="grow">${tr("Дата")}</span><input id="date" type="date"></label>
       <label class="row">${icon("message")}<span class="grow">${tr("Комментарий")}</span><input id="note" maxlength="60" enterkeyhint="done"></label>
+      ${op ? "" : `<label class="row">${icon("repeat")}<span class="grow">${tr("Повторять каждый месяц")}</span><input id="rep" type="checkbox" class="box-check"></label>`}
     </div>
     <div class="bottom">
       <div class="pad" id="pad"></div>
@@ -1090,7 +1154,7 @@ function addScreen(op) {
   const amount = () => { $("am").textContent = expr || "0"; $("am").classList.toggle("blink", !expr); $("am").style.color = type === "i" ? "var(--gr)" : "var(--tx)"; };
   const types = () => {
     const step = segmented($("types"), [["e",tr("Расход")],["i",tr("Доход")]], type, (k, dir) => {
-      type = k; cat = null; expr = ""; cats(); amount(); slideIn($("cats"), dir); slideIn($("am"), dir);
+      type = k; cat = null; expr = ""; quick(); cats(); amount(); slideIn($("cats"), dir); slideIn($("am"), dir);
     });
     swipeable($("sheet").querySelector(".scroll"), step);
   };
@@ -1131,6 +1195,17 @@ function addScreen(op) {
     $("cats").appendChild(b);
     return b;
   };
+  const quick = () => {
+    const list = op || type !== "e" ? [] : frequent();
+    $("quick").innerHTML = list.length ? `<span style="font-size:13px;color:var(--mu)">${tr("Часто")}</span>` : "";
+    list.forEach(f => {
+      const b = document.createElement("button");
+      b.type = "button"; b.className = "chip";
+      b.textContent = nm(f.cat) + " · " + money(f.sum) + (db.acc.length > 1 ? " · " + nm(accName(f.acc)) : "");
+      b.onclick = () => quickAdd(f);
+      $("quick").appendChild(b);
+    });
+  };
   const cats = () => {
     const left = $("cats").scrollLeft;
     requestAnimationFrame(() => $("cats") && ($("cats").scrollLeft = left));
@@ -1169,9 +1244,16 @@ function addScreen(op) {
     if (!$("date").value) return $("err").textContent = tr("Выберите дату");
     const next = { ...op, id: op ? op.id : newId(), type, sum, cat, acc: $("acc").value, date: $("date").value, note: $("note").value.trim() };
     if (type !== "e" || cat !== "Садака") delete next.sad; // иначе чужая операция считалась бы садакой
-    if (await commit(() => { const i = db.ops.findIndex(o => o.id === next.id); if (i < 0) db.ops.push(next); else db.ops[i] = next; })) closeSheet();
+    const repeat = !op && $("rep").checked;
+    if (await commit(() => {
+      const i = db.ops.findIndex(o => o.id === next.id); if (i < 0) db.ops.push(next); else db.ops[i] = next;
+      if (repeat) {
+        const day = Number(next.date.slice(8));
+        (db.rec = db.rec || []).push({ id: newId(), type, sum, cat, acc: next.acc, note: next.note, day, next: nextMonth(next.date, day) });
+      }
+    })) closeSheet();
   };
-  types(); cats(); amount();
+  types(); quick(); cats(); amount();
   tip("add", $("types"));
 }
 
@@ -1281,7 +1363,9 @@ function opList(box, list, show, empty) {
     if (o.type === "d" || o.type === "g") editButton.style.visibility = "hidden"; // такие только удаляются
     if (o.closed) wrapEl.querySelector('[data-a="del"]').style.visibility = "hidden";
     editButton.onclick = () => o.type === "t" ? go("push", () => accounts("transfer", o)) : go("up", () => addScreen(o));
-    wrapEl.querySelector('[data-a="del"]').onclick = async () => { if (await commit(() => { const z = db.ops.find(x => x.id === o.id); z.del = Date.now(); relink(z, -1); })) { returnTo(); toast(tr("Удалено в корзину на 21 день")); } };
+    wrapEl.querySelector('[data-a="del"]').onclick = async () => { if (await commit(() => { const z = db.ops.find(x => x.id === o.id); z.del = Date.now(); relink(z, -1); })) { returnTo(); toast(tr("Удалено в корзину на 21 день"), async () => {
+      if (await commit(() => { const z = db.ops.find(x => x.id === o.id); if (z && z.del) { delete z.del; relink(z, 1); } }) && !$("sheet")) returnTo();
+    }); } };
     box.appendChild(wrapEl);
   });
 }
@@ -1660,7 +1744,7 @@ async function getRates() {
     return { rates: data.rates, date: new Date(data.time_last_update_unix * 1000).toLocaleDateString("ru-RU") };
   } finally { clearTimeout(timer); }
 }
-const hasMoney = () => db.ops.length || db.acc.some(a => a.open) || (db.debts || []).length || (db.goals || []).length || Object.keys(db.limits || {}).length || (db.sadaka && db.sadaka.target);
+const hasMoney = () => db.ops.length || db.acc.some(a => a.open) || (db.debts || []).length || (db.goals || []).length || (db.rec || []).length || Object.keys(db.limits || {}).length || (db.sadaka && db.sadaka.target);
 // помним исходную сумму, чтобы при возврате на прежнюю валюту не копилась ошибка округления
 function convertAll(rates, from, to) {
   db.orig = db.orig || {};
@@ -1675,6 +1759,7 @@ function convertAll(rates, from, to) {
   };
   db.acc.forEach(a => one("a:" + a.id, a, "open"));
   db.ops.forEach(o => one("o:" + o.id, o, "sum"));
+  (db.rec || []).forEach(r => one("r:" + r.id, r, "sum"));
   Object.keys(db.limits || {}).forEach(k => one("l:" + k, db.limits, k));
   (db.debts || []).forEach(d => { one("d:" + d.id, d, "sum"); one("b:" + d.id, d, "back"); });
   (db.goals || []).forEach(g => { one("n:" + g.id, g, "need"); one("h:" + g.id, g, "have"); one("k:" + g.id, g, "locked"); });
@@ -1819,6 +1904,10 @@ function reminderItems() {
     add("d" + d.id, dayShift(d.date, -Number(d.remind)), text, "debts");
     if (d.remind !== "0") add("d" + d.id, d.date, text, "debts");
   });
+  (db.rec || []).forEach(r => {
+    add("r" + r.id, r.next, tr("Пора записать: {name} - {a}", { name: recName(r), a: money(r.sum) + " " + prefs.currency }), "rec");
+    items[items.length - 1].rec = r.id;
+  });
   if (db.zakatDate) add("z", db.zakatDate, tr("Пора рассчитать закят"), "sadaka");
   if (db.sadaka && db.sadaka.target) [0, 1, 2].forEach(n => {
     const [a, b] = period(n);
@@ -1851,18 +1940,20 @@ function planReminders() {
 function reminders() {
   returnTo = reminders;
   const due = dueItems(), later = reminderItems().filter(x => x.date > today()).filter((x, i, all) => x.id[0] !== "s" || all.findIndex(y => y.id[0] === "s") === i).slice(0, 8);
-  const row = (x, now) => `<button class="box" data-go="${x.screen}" style="display:block;width:100%;text-align:start"><span style="display:block;font-size:14px">${esc(x.text)}</span><span style="display:block;font-size:12px;margin-top:4px;color:${now ? "var(--red)" : "var(--mu)"}">${dm(x.date)}</span></button>`;
+  const row = (x, now) => `<button class="box" data-go="${x.screen}" data-rec="${x.rec || ""}" style="display:block;width:100%;text-align:start"><span style="display:block;font-size:14px">${esc(x.text)}</span><span style="display:block;font-size:12px;margin-top:4px;color:${now ? "var(--red)" : "var(--mu)"}">${dm(x.date)}</span></button>`;
   const hours = `<option value="">${tr("Выкл")}</option>` + [9, 12, 18, 20, 21, 22].map(h => `<option value="${h}"${String(h) === String(prefs.daily) ? " selected" : ""}>${h}:00</option>`).join("");
   $("app").innerHTML = `<div class="scroll">
     <div class="head"><button class="back" id="back" aria-label="${tr("Назад")}">${icon("chevron-left")}</button><span>${tr("Напоминания")}</span><span style="width:52px"></span></div>
     <div style="margin-top:10px">${due.map(x => row(x, true)).join("") + later.map(x => row(x, false)).join("") || `<div class="center" style="padding:26px 0;color:var(--mu);font-size:14px">${tr("Напоминаний пока нет")}</div>`}</div>
+    ${(db.rec || []).length ? `<div style="font-size:13px;font-weight:700;margin-top:14px">${tr("Каждый месяц")}</div>${db.rec.map(r => `<button class="row" data-repeat="${r.id}">${icon("repeat")}<span class="grow">${esc(recName(r))}<span style="display:block;font-size:12px;color:var(--mu)">${dm(r.next)}</span></span><b>${money(r.sum)} ${prefs.currency}</b></button>`).join("")}` : ""}
     <div class="row">${icon("clock")}<label for="daily">${tr("Напоминать записать расходы")}</label><select id="daily">${hours}</select></div>
     <button class="row" id="bot">${icon("send")}<span class="grow">${tr("Сообщения от бота")}</span><b>${prefs.bot ? tr("Вкл") : tr("Выкл")}</b></button>
     ${SERVER ? "" : `<div class="note">${tr("Сообщения от бота заработают после подключения сервера. Пока напоминания видны здесь.")}</div>`}</div>${navBar("none")}`;
   $("back").onclick = () => go("pop", home);
   wire();
   tip("reminders", $("daily").closest(".row"));
-  document.querySelectorAll("[data-go]").forEach(b => b.onclick = () => go(b.dataset.go === "add" ? "up" : "push", () => b.dataset.go === "add" ? addScreen() : plans(b.dataset.go)));
+  document.querySelectorAll("[data-repeat]").forEach(b => b.onclick = () => openRepeat(b.dataset.repeat));
+  document.querySelectorAll("[data-go]").forEach(b => b.onclick = () => b.dataset.rec ? openRepeat(b.dataset.rec) : go(b.dataset.go === "add" ? "up" : "push", () => b.dataset.go === "add" ? addScreen() : plans(b.dataset.go)));
   const store_ = async () => { await save("prefs", JSON.stringify(prefs)); planReminders(); };
   $("daily").onchange = e => { prefs.daily = e.target.value; store_().then(reminders); };
   $("bot").onclick = async () => {
