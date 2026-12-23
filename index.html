@@ -23,8 +23,6 @@ select,input{font:inherit;width:100%;height:44px;padding:0 12px;margin:6px 0 12p
 .dots{display:flex;gap:16px;justify-content:center;margin:20px 0 8px}
 .dots span{width:14px;height:14px;border-radius:50%;border:1px solid var(--tx)}
 .dots span.on{background:var(--tx)}
-.keys{--k:clamp(64px,min(24vw,11.5vh),88px);display:grid;grid-template-columns:repeat(3,var(--k));gap:14px 22px;justify-content:center;margin-top:16px}
-.keys button{width:var(--k);height:var(--k);border-radius:50%;background:var(--field);font-size:calc(var(--k) * .42);font-weight:500;touch-action:manipulation}
 #card{touch-action:none;user-select:none;cursor:grab;overflow:hidden;border-radius:18px;position:relative}
 #card svg{display:block;width:100%}
 #track{position:relative}
@@ -47,16 +45,13 @@ nav .plus span{width:52px;height:52px;border-radius:16px;background:var(--tx);co
 .op .acts{position:absolute;right:0;top:0;bottom:0;width:160px;display:flex;visibility:hidden}
 .op.open .acts{visibility:visible}
 .op .acts button{flex:1;font-size:11px;background:var(--field);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
-.main:active,.btn:active,.keys button:active,.pad button:active,nav button:active,button:active>.tile{opacity:.6}
+.main:active,.btn:active,nav button:active,button:active>.tile{opacity:.6}
 .sheet{flex:1;min-height:0;display:flex;flex-direction:column}
 .sheet .scroll{padding-top:6px;padding-bottom:4px}
 .sheet .bar,.sheet .bottom{width:100%;max-width:560px;margin:0 auto;padding:0 18px}
 .sheet .bar{display:flex;align-items:center;justify-content:space-between;font-weight:700;padding-top:8px}
 .sheet .bottom{padding-bottom:calc(10px + env(safe-area-inset-bottom))}
 .sheet .row{min-height:46px}
-.sheet.typing .pad{display:none}
-.pad{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
-.pad button{height:clamp(40px,6.4vh,54px);border-radius:13px;font-size:22px;background:var(--field);touch-action:manipulation}
 #cats{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding-top:6px}
 #cats button{flex:0 0 68px}
 .blink{animation:blink 1s ease-in-out infinite}
@@ -71,7 +66,7 @@ nav .plus span{width:52px;height:52px;border-radius:16px;background:var(--tx);co
 #adots span.on{background:#fff;box-shadow:0 0 0 1px rgba(0,0,0,.4)}
 .head{display:flex;align-items:center;justify-content:space-between;font-weight:700;margin-bottom:6px}
 .arrow{width:44px;height:44px;font-size:22px}
-#body select{flex:1;min-width:0;height:40px;margin:0}
+#body select:not(.wide){flex:1;min-width:0;height:40px;margin:0}
 select.wide{display:block;width:100%;height:44px;margin:6px 0 12px}
 .sheet .row select,.sheet .row input{width:180px;flex:none;height:38px;margin:0;padding:0 12px;border-radius:12px;font-size:14px;-webkit-appearance:none;appearance:none;text-align:left}
 .modal{position:fixed;inset:0;z-index:5;background:rgba(0,0,0,.6);display:flex;align-items:flex-start;justify-content:center;padding:24px 14px}
@@ -88,6 +83,14 @@ html,body{overscroll-behavior:none}
 .party>div{position:relative;z-index:1;max-width:400px;max-height:100%;overflow-y:auto;text-align:center;background:var(--bg);color:var(--tx);border:1px solid var(--ln);border-radius:24px;padding:24px 20px}
 .party>i{position:absolute;top:-14px;border-radius:2px}
 #toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:var(--field);border:1px solid var(--ln);padding:10px 16px;border-radius:12px;font-size:13px;white-space:nowrap;display:none}
+#am:focus,#am:focus-visible{outline:none}
+.pinbox{position:relative;max-width:240px;margin:8px auto;padding:10px 0}
+.pinbox input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;font-size:16px}
+#am{width:2ch;max-width:80%;height:56px;margin:0;padding:0;border:0;background:transparent;text-align:center;font-size:40px;font-weight:700}
+#body label{display:block;font-size:13px}
+#body .row label,#body .row .grow{flex:1}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:8px}.two input{min-width:0}
+.line{border-top:1px solid var(--ln);margin-top:12px;padding-top:12px}
 .foot{position:relative;z-index:1;flex:none;padding:10px 18px calc(10px + env(safe-area-inset-bottom));background:var(--bg);border-top:1px solid var(--ln)}
 .row{display:flex;align-items:center;gap:10px;min-height:54px;border-bottom:1px solid var(--ln);font-size:14px;font-weight:500;width:100%;text-align:left}
 .row i{font-size:20px}.row label,.row .grow{flex:1}.row select,.row input{width:150px;margin:0;height:38px}
@@ -122,7 +125,7 @@ html,body{overscroll-behavior:none}
 [dir=rtl] .op .front,[dir=rtl] .op .acts button{direction:rtl;text-align:right}
 [dir=rtl] .op .acts button{text-align:center}
 [dir=rtl] .row,[dir=rtl] .box>button[aria-expanded]{text-align:right!important}
-.keys,.pad,.dots,#card{direction:ltr}
+.dots,#card{direction:ltr}
 [dir=rtl] .total{direction:rtl}
 .box>button[aria-expanded]::after{content:"";display:block;width:8px;height:8px;margin:6px auto 4px;border:solid var(--mu);border-width:0 2px 2px 0;transform:rotate(45deg)}
 .box>button[aria-expanded="true"]::after{margin:10px auto 0;transform:rotate(225deg)}
@@ -149,6 +152,17 @@ let prefs = { remindAt: "10:00", lang: "ru", agreed: "", seen: [], name: "", tou
 // ---------- языки: русская фраза -> [кыргызча, english, العربية] ----------
 const LANGS = [["ru","Русский"],["ky","Кыргызча"],["en","English"],["ar","العربية"]];
 const WORDS = {
+"Нажми на точки, чтобы ввести": ["Киргизүү үчүн чекиттерди бас", "Tap the dots to type", "اضغط على النقاط للكتابة"],
+"Проверить бота": ["Ботту текшерүү", "Test the bot", "اختبار البوت"],
+"Открой приложение через бота в Telegram.": ["Колдонмону Telegramдагы бот аркылуу ач.", "Open the app from the bot in Telegram.", "افتح التطبيق من البوت في تيليجرام."],
+"Проверяю…": ["Текшерип жатам…", "Checking…", "جارٍ الفحص…"],
+"ANZO: проверка связи. Всё работает.": ["ANZO: байланышты текшерүү. Баары иштеп жатат.", "ANZO: connection test. Everything works.", "ANZO: اختبار الاتصال. كل شيء يعمل."],
+"Нет связи с сервером. В Apps Script доступ к веб-приложению должен быть «Все».": ["Сервер менен байланыш жок. Apps Scriptте веб-колдонмого кирүү «Баары» болушу керек.", "No connection to the server. In Apps Script, web app access must be Anyone.", "لا اتصال بالخادم. يجب أن يكون الوصول في Apps Script للجميع."],
+"На сервере старый скрипт. Замени код и сделай новую версию развертывания.": ["Серверде эски скрипт. Кодду алмаштырып, жайылтуунун жаңы версиясын жаса.", "The server runs the old script. Replace the code and deploy a new version.", "الخادم يشغّل النص القديم. استبدل الكود وانشر إصداراً جديداً."],
+"Сервер не принял запрос. Проверь BOT_TOKEN в свойствах скрипта.": ["Сервер суранычты кабыл алган жок. Скрипттин касиеттериндеги BOT_TOKENди текшер.", "The server rejected the request. Check BOT_TOKEN in script properties.", "رفض الخادم الطلب. تحقق من BOT_TOKEN في خصائص النص."],
+"Telegram не отправил сообщение. Открой бота и нажми Start.": ["Telegram билдирүүнү жөнөткөн жок. Ботту ачып, Start бас.", "Telegram did not send the message. Open the bot and press Start.", "لم يرسل تيليجرام الرسالة. افتح البوت واضغط Start."],
+"Сообщение отправлено, но расписание не включено. Запусти setup в Apps Script.": ["Билдирүү жөнөтүлдү, бирок расписание күйгүзүлгөн эмес. Apps Scriptте setup иштет.", "The message was sent, but the schedule is off. Run setup in Apps Script.", "أُرسلت الرسالة لكن الجدولة متوقفة. شغّل setup في Apps Script."],
+"Сообщение отправлено, проверь чат с ботом.": ["Билдирүү жөнөтүлдү, бот менен чатты текшер.", "Message sent, check the chat with the bot.", "أُرسلت الرسالة، تحقق من المحادثة مع البوت."],
 "Согласен на": ["Макулмун:", "I consent to", "أوافق على"],
 "обработку персональных данных": ["жеке маалыматтарды иштетүү", "personal data processing", "معالجة البيانات الشخصية"],
 "Принимаю": ["Кабыл алам:", "I accept the", "أقبل"],
@@ -711,31 +725,28 @@ function addBack(fn) {
 }
 
 function pinScreen(title, onDone, extra) {
-  let code = "", busy = false;
-  $("app").innerHTML = `<div id="mark" aria-hidden="true">${logo(300)}</div><div class="scroll center" style="display:flex;flex-direction:column">
-    <div style="font-size:30px;margin-top:24px">${icon("lock")}</div>
+  let busy = false;
+  $("app").innerHTML = `<div id="mark" aria-hidden="true">${logo(300)}</div><div class="scroll center">
+    <div style="font-size:30px;margin-top:56px">${icon("lock")}</div>
     <div style="font-size:18px;font-weight:700;margin-top:8px">${title}</div>
-    <div class="dots" id="dots"><span></span><span></span><span></span><span></span></div>
+    <div class="pinbox"><div class="dots" id="dots"><span></span><span></span><span></span><span></span></div>
+      <input id="pin" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" aria-label="${title}"></div>
+    <div style="font-size:13px;color:var(--mu)">${tr("Нажми на точки, чтобы ввести")}</div>
     <div class="err" id="err" aria-live="polite"></div>
-    <div class="keys" id="keys" style="margin-top:auto;padding-top:16px;width:100%"></div><div id="extra" style="min-height:52px;padding-bottom:env(safe-area-inset-bottom)"></div></div>`;
-  const paint = () => [...$("dots").children].forEach((d, i) => d.className = i < code.length ? "on" : "");
-  ["1","2","3","4","5","6","7","8","9","","0","del"].forEach(k => {
-    if (!k) return $("keys").appendChild(document.createElement("span"));
-    const b = document.createElement("button");
-    b.innerHTML = k === "del" ? icon("backspace") : k;
-    if (k === "del") b.setAttribute("aria-label", tr("Стереть"));
-    b.onclick = async () => {
-      if (busy) return;
-      $("err").textContent = "";
-      code = k === "del" ? code.slice(0, -1) : code + k;
-      paint();
-      if (code.length < 4) return;
-      busy = true;
-      const error = await onDone(code);
-      if (error) { code = ""; busy = false; paint(); $("err").textContent = error; }
-    };
-    $("keys").appendChild(b);
-  });
+    <div id="extra"></div></div>`;
+  const input = $("pin");
+  const paint = () => [...$("dots").children].forEach((d, i) => d.className = i < input.value.length ? "on" : "");
+  input.oninput = async () => {
+    if (busy) return;
+    input.value = input.value.replace(/\D/g, "").slice(0, 4);
+    $("err").textContent = "";
+    paint();
+    if (input.value.length < 4) return;
+    busy = true;
+    const error = await onDone(input.value);
+    if (error) { input.value = ""; busy = false; paint(); $("err").textContent = error; }
+  };
+  input.focus(); // на iPhone клавиатура откроется после нажатия на точки
   if (extra) extra($("extra"));
 }
 
@@ -1060,15 +1071,6 @@ async function closeSheet() {
   closing = false;
 }
 
-// на компьютере пин-код и сумму можно набирать с клавиатуры
-document.addEventListener("keydown", e => {
-  if (e.ctrlKey || e.metaKey || e.altKey || document.querySelector(".modal") || (document.activeElement && document.activeElement.matches("input,select,textarea"))) return;
-  const pad_ = $("keys") || $("pad");
-  if (!pad_) return;
-  const key = e.key === "Backspace" ? tr("Стереть") : e.key === "." ? "," : e.key;
-  const b = [...pad_.querySelectorAll("button")].find(x => (x.getAttribute("aria-label") || x.textContent) === key);
-  if (b) { e.preventDefault(); b.click(); }
-});
 // клавиатура убирается, когда трогаешь экран мимо поля
 const typing = () => document.activeElement && document.activeElement.matches("input");
 document.addEventListener("pointerdown", e => { if (typing() && !e.target.closest("input,select,label,button")) document.activeElement.blur(); });
@@ -1165,7 +1167,7 @@ function addScreen(op) {
     <div class="scroll">
       <div id="types"></div>
       <div id="quick" class="chips"></div>
-      <div class="center" style="padding:8px 0 4px;word-break:break-all"><span id="am" style="font-size:40px;font-weight:700;display:inline-block"></span> <span style="font-size:15px">${prefs.currency}</span></div>
+      <div class="center" style="padding:8px 0 4px;word-break:break-all"><input id="am" type="text" inputmode="decimal" autocomplete="off" enterkeyhint="done" placeholder="0" aria-label="${tr("Сумма")}"> <span style="font-size:15px">${prefs.currency}</span></div>
       <div style="display:flex;justify-content:space-between;font-size:13px"><span>${tr("Категория")}</span><button id="ed" style="color:var(--mu)"></button></div>
       <div id="cats"></div>
       <div id="restore" class="center"></div>
@@ -1176,7 +1178,6 @@ function addScreen(op) {
       <label class="row" id="rtrow" style="display:none">${icon("clock")}<span class="grow">${tr("Во сколько напомнить")}</span><input id="rtime" type="time" value="${prefs.remindAt}"></label>`}
     </div>
     <div class="bottom">
-      <div class="pad" id="pad"></div>
       <div class="err" id="err" aria-live="polite"></div>
       <button class="main" id="ok">${tr("Сохранить")}</button>
     </div></div>`;
@@ -1184,11 +1185,11 @@ function addScreen(op) {
   $("date").value = op ? op.date : today();
   $("note").value = op ? op.note : "";
   $("x").onclick = closeSheet;
-  // пока открыта клавиатура телефона, свои цифры прячем
-  const sheet = $("sheet");
-  sheet.addEventListener("focusin", e => { if (e.target.matches("input:not([type=date]):not([type=time]):not([type=checkbox])")) { sheet.classList.add("typing"); setTimeout(() => e.target.scrollIntoView({ block: "nearest" }), 300); } });
-  sheet.addEventListener("focusout", () => setTimeout(() => { if (!typing()) sheet.classList.remove("typing"); }, 150));
-  const amount = () => { $("am").textContent = expr || "0"; $("am").classList.toggle("blink", !expr); $("am").style.color = type === "i" ? "var(--gr)" : "var(--tx)"; };
+  const amount = () => {
+    const box = $("am");
+    box.value = expr; box.style.width = Math.max(2, expr.length + .5) + "ch";
+    box.style.color = type === "i" ? "var(--gr)" : "var(--tx)";
+  };
   const types = () => {
     const step = segmented($("types"), [["e",tr("Расход")],["i",tr("Доход")]], type, (k, dir) => {
       type = k; cat = null; expr = ""; quick(); cats(); amount(); slideIn($("cats"), dir); slideIn($("am"), dir);
@@ -1260,20 +1261,9 @@ function addScreen(op) {
     if ($("restore").firstChild) $("restore").firstChild.onclick = async () => { if (await commit(() => db.cats[type].push(...db.gone[type].splice(0)))) cats(); };
   };
   $("ed").onclick = () => { edit = !edit; cats(); };
-  ["1","2","3","4","5","6","7","8","9",",","0","del"].forEach(k => {
-    const b = document.createElement("button");
-    b.innerHTML = k === "del" ? icon("backspace") : k;
-    b.setAttribute("aria-label", k === "del" ? tr("Стереть") : k);
-    b.onclick = () => {
-      if (k === "del") expr = expr.slice(0, -1);
-      else {
-        const next = k === "," ? (expr || "0") + "," : expr === "0" ? k : expr + k;
-        if (/^\d{1,10}(,\d{0,2})?$/.test(next)) expr = next;
-      }
-      $("err").textContent = ""; amount();
-    };
-    $("pad").appendChild(b);
-  });
+  $("am").oninput = e => {
+    expr = cleanSum(e.target.value).replace(/^(\d{10})\d+/, "$1"); $("err").textContent = ""; amount();
+  };
   $("ok").onclick = async () => {
     const sum = cents(expr || "0");
     if (!(sum > 0)) return $("err").textContent = tr("Введите сумму больше нуля");
@@ -1293,6 +1283,7 @@ function addScreen(op) {
   if (!op) $("rep").onchange = e => $("rtrow").style.display = e.target.checked ? "" : "none";
   types(); quick(); cats(); amount();
   tip("add", $("types"));
+  if (!op) $("am").focus();
 }
 
 // ---------- счета, банки и переводы ----------
@@ -1595,15 +1586,21 @@ function plans(tab) {
   };
   const remover = (inner, list, id, before) => {
     let sure = false;
-    button(inner, tr("Удалить"), async b => {
+    const del = button(inner, tr("Удалить"), async b => {
       if (!sure) { sure = true; return b.textContent = tr("Нажмите ещё раз, чтобы удалить"); }
       if (await commit(() => { if (before) before(); db[list] = db[list].filter(x => x.id !== id); })) draw();
     });
+    del.style.color = "var(--red)";
   };
   const bar = (p, color) => `<span style="display:block;height:8px;border-radius:4px;background:var(--field);margin:8px 0"><span style="display:block;height:8px;border-radius:4px;width:${p}%;background:${color}"></span></span>`;
   const newButton = (text, build) => {
     if (!form) return button($("body"), icon("plus") + " " + text, () => { form = true; openId = null; draw(); $("body").lastElementChild.scrollIntoView({ behavior: "smooth", block: "nearest" }); }, true);
-    build(block(""));
+    const box = block("");
+    build(box);
+    const no = document.createElement("button");
+    no.className = "link"; no.textContent = tr("Отмена"); no.style.marginTop = "6px";
+    no.onclick = () => { form = false; draw(); };
+    box.appendChild(no);
   };
 
   function debts() {
@@ -1631,7 +1628,7 @@ function plans(tab) {
         }, true);
       }
       if (left) {
-        inner.insertAdjacentHTML("beforeend", timeField("dtm2", tr("Во сколько напомнить"), d.time));
+        inner.insertAdjacentHTML("beforeend", `<div class="line">${timeField("dtm2", tr("Во сколько напомнить"), d.time)}</div>`);
         $("dtm2").onchange = async e => { const v = e.target.value; if (v && await commit(() => db.debts.find(x => x.id === d.id).time = v)) toast(tr("Время сохранено")); };
       }
       remover(inner, "debts", d.id);
@@ -1639,8 +1636,8 @@ function plans(tab) {
     newButton(tr("Новый долг"), box => {
       box.innerHTML = `<label for="dt" style="font-size:13px">${tr("Тип")}</label><select id="dt" class="wide"><option value="1">${tr("Я должен")}</option><option value="0">${tr("Мне должны")}</option></select>
         ${field("dw", tr("Имя"), `maxlength="24" data-k="abc"`)}${numberField("dv", tr("Сумма") + ", " + prefs.currency)}
-        <label for="dd" style="font-size:13px">${tr("Дата возврата")}</label><input id="dd" type="date">
-        <label for="dr" style="font-size:13px">${tr("Напомнить")}</label><select id="dr" class="wide"><option value="0">${tr("В этот день")}</option><option value="1">${tr("За день")}</option><option value="3">${tr("За 3 дня")}</option><option value="7">${tr("За неделю")}</option></select>${timeField("dtm", tr("Во сколько напомнить"))}`;
+        <div class="two"><div><label for="dd">${tr("Дата возврата")}</label><input id="dd" type="date"></div><div>${timeField("dtm", tr("Во сколько напомнить"))}</div></div>
+        <label for="dr" style="font-size:13px">${tr("Напомнить")}</label><select id="dr" class="wide"><option value="0">${tr("В этот день")}</option><option value="1">${tr("За день")}</option><option value="3">${tr("За 3 дня")}</option><option value="7">${tr("За неделю")}</option></select>`;
       button(box, tr("Сохранить"), async () => {
         const who = $("dw").value.trim(), sum = cents($("dv").value || "0"), date = $("dd").value;
         if (!who || !(sum > 0) || !date) return error(tr("Заполните имя, сумму и дату"));
@@ -1667,7 +1664,7 @@ function plans(tab) {
           db.ops.push({ id: newId(), type: "g", dir: -1, sum: v, cat: "Цель", note: g.name, acc, date: today(), goal: g.id });
         })) { openId = null; draw(); }
       }, true);
-      if (g.locked > 0) inner.insertAdjacentHTML("beforeend", accountField("gr", tr("При удалении вернуть {a} на счёт", { a: money(g.locked) })));
+      if (g.locked > 0) inner.insertAdjacentHTML("beforeend", `<div class="line">${accountField("gr", tr("При удалении вернуть {a} на счёт", { a: money(g.locked) }))}</div>`);
       remover(inner, "goals", g.id, () => {
         if (g.locked > 0) db.ops.push({ id: newId(), type: "g", dir: 1, sum: g.locked, cat: "Цель", note: g.name, acc: $("gr").value, date: today(), goal: g.id });
         db.ops = db.ops.filter(o => !(o.goal === g.id && o.del)); // из корзины их возвращать уже нельзя
@@ -1985,6 +1982,21 @@ function planReminders() {
     try { if ((await (await fetch(SERVER, { method: "POST", body })).json()).ok) sentPlan = stamp; } catch (e) {} // повторим при следующем изменении
   }, 3000);
 }
+async function testBot() {
+  const tell = text => ask(`<p style="font-size:14px;margin:0;line-height:1.5">${esc(text)}</p>`, [tr("Понятно")]);
+  if (!tg || !tg.initData) return tell(tr("Открой приложение через бота в Telegram."));
+  toast(tr("Проверяю…"));
+  let r;
+  try { r = await (await fetch(SERVER, { method: "POST", body: JSON.stringify({ initData: tg.initData, test: tr("ANZO: проверка связи. Всё работает.") }) })).json(); }
+  catch (e) { return tell(tr("Нет связи с сервером. В Apps Script доступ к веб-приложению должен быть «Все».")); }
+  hideToast();
+  if (!r.version) return tell(tr("На сервере старый скрипт. Замени код и сделай новую версию развертывания."));
+  if (r.why === "token") return tell(tr("Сервер не принял запрос. Проверь BOT_TOKEN в свойствах скрипта."));
+  if (r.why === "send") return tell(tr("Telegram не отправил сообщение. Открой бота и нажми Start.") + " " + (r.detail || ""));
+  if (!r.timer) return tell(tr("Сообщение отправлено, но расписание не включено. Запусти setup в Apps Script."));
+  sentPlan = ""; planReminders();
+  tell(tr("Сообщение отправлено, проверь чат с ботом."));
+}
 function reminders() {
   returnTo = reminders;
   const due = dueItems(), later = reminderItems().filter(x => !passed(x)).filter((x, i, all) => x.id[0] !== "s" || all.findIndex(y => y.id[0] === "s") === i).slice(0, 8);
@@ -1997,6 +2009,7 @@ function reminders() {
     ${prefs.daily !== "" ? `<div class="row"><label for="daily">${tr("Во сколько")}</label><input id="daily" type="time" value="${hm(prefs.daily)}"></div>` : ""}
     ${db.sadaka && db.sadaka.target ? `<div class="row">${icon("heart-handshake")}<label for="rat">${tr("Садака: время напоминания")}</label><input id="rat" type="time" value="${prefs.remindAt}"></div>` : ""}
     <button class="row" id="bot">${icon("send")}<span class="grow">${tr("Сообщения от бота")}</span><b>${prefs.bot ? tr("Вкл") : tr("Выкл")}</b></button>
+    ${SERVER && prefs.bot ? `<button class="btn" id="test" style="display:block;width:100%;margin-top:12px">${tr("Проверить бота")}</button>` : ""}
     ${SERVER ? "" : `<div class="note">${tr("Сообщения от бота заработают после подключения сервера. Пока напоминания видны здесь.")}</div>`}</div>${navBar("none")}`;
   $("back").onclick = () => go("pop", home);
   wire();
@@ -2008,6 +2021,7 @@ function reminders() {
   // перерисовываем, когда поле закрыто, чтобы не сбивать выбор времени
   if ($("daily")) { $("daily").onchange = e => { if (e.target.value) { prefs.daily = e.target.value; store_(); } }; }
   if ($("rat")) $("rat").onchange = e => { if (e.target.value) { prefs.remindAt = e.target.value; store_(); } };
+  if ($("test")) $("test").onclick = testBot;
   $("bot").onclick = async () => {
     if (!prefs.bot && (await ask(`<b>${tr("Включить сообщения от бота?")}</b><p style="font-size:14px">${tr("Тексты напоминаний (с именами и суммами), даты и номер твоего Telegram будут передаваться на сервер разработчика в Google. Выключить можно здесь же.")}</p>`, [tr("Согласен, включить")])).i < 0) return;
     prefs.bot = !prefs.bot;
