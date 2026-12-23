@@ -79,7 +79,7 @@ select.wide{display:block;width:100%;height:44px;margin:6px 0 12px}
 html,body{overscroll-behavior:none}
 .scroll{overscroll-behavior:contain}
 .seg{display:flex;position:relative;background:var(--field);border-radius:14px;padding:4px;touch-action:pan-y;user-select:none}
-.seg .pill{position:absolute;top:4px;bottom:4px;left:4px;width:calc((100% - 8px) / var(--n));border-radius:11px;background:var(--bg);transition:transform .28s cubic-bezier(.32,.72,0,1)}
+.seg .pill{position:absolute;top:4px;bottom:4px;left:4px;width:calc((100% - 8px) / var(--n));border-radius:11px;background:var(--bg);transition:transform .42s cubic-bezier(.35,.15,.2,1)}
 .seg button{position:relative;flex:1;height:40px;font-weight:700}
 .party{position:fixed;inset:0;z-index:8;display:flex;align-items:center;justify-content:center;padding:22px;overflow:hidden;background:rgba(0,0,0,.45);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
 .party>div{position:relative;z-index:1;max-width:400px;max-height:100%;overflow-y:auto;text-align:center;background:var(--bg);color:var(--tx);border:1px solid var(--ln);border-radius:24px;padding:24px 20px}
@@ -1067,13 +1067,13 @@ const FRAMES = {
   fade: [{ opacity: .3 }, { opacity: 1 }]
 };
 // двигается только содержимое, нижняя панель стоит на месте
-const animate = (kind, ms = 280) => !still && (kind === "up" ? $("app") : $("app").querySelector(".scroll") || $("app")).animate(FRAMES[kind], { duration: kind === "up" ? 360 : ms, easing: "cubic-bezier(.32,.72,0,1)" });
+const animate = (kind, ms = 280) => !still && (kind === "up" ? $("app") : $("app").querySelector(".scroll") || $("app")).animate(FRAMES[kind], { duration: kind === "up" ? 520 : ms * 1.55, easing: "cubic-bezier(.35,.15,.2,1)" });
 function go(kind, render) { if ($("toast").querySelector("button")) hideToast(); render(); animate(kind); }
 let closing = false;
 async function closeSheet() {
   if (closing) return;
   closing = true;
-  const out = !still && $("app").animate([{ transform: "none", opacity: 1 }, { transform: "translateY(60%)", opacity: 0 }], { duration: 220, easing: "cubic-bezier(.4,0,1,1)", fill: "forwards" });
+  const out = !still && $("app").animate([{ transform: "none", opacity: 1 }, { transform: "translateY(60%)", opacity: 0 }], { duration: 320, easing: "cubic-bezier(.4,0,.8,.6)", fill: "forwards" });
   if (out) await out.finished;
   returnTo();
   if (out) out.cancel();
@@ -1394,7 +1394,7 @@ function opList(box, list, show, empty) {
       <button class="front">${icon(icons[o.type])}<span style="flex:1;min-width:0"><span style="display:block">${esc(nm(o.cat))}</span><span style="display:block;font-size:12px;color:var(--mu);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(sub)}</span></span><b style="color:${color}">${o.type === "i" || o.dir > 0 ? LRM + "+" : o.type === "e" || o.dir < 0 ? LRM + "−" : ""}${show(o.sum)}</b></button>`;
     const front = wrapEl.querySelector(".front");
     let x = null, y = 0, isOpen = false, moved = false;
-    const set = v => { isOpen = v; front.style.transition = "transform .25s"; front.style.transform = `translateX(${v ? -160 : 0}px)`; wrapEl.classList.toggle("open", v); if (v) { if (opened && opened !== set) opened(false); opened = set; } };
+    const set = v => { isOpen = v; front.style.transition = "transform .4s cubic-bezier(.35,.15,.2,1)"; front.style.transform = `translateX(${v ? -160 : 0}px)`; wrapEl.classList.toggle("open", v); if (v) { if (opened && opened !== set) opened(false); opened = set; } };
     front.onpointerdown = e => { x = e.clientX; y = e.clientY; moved = false; front.setPointerCapture(e.pointerId); };
     front.onpointermove = e => {
       if (x === null) return;
@@ -1758,7 +1758,7 @@ function plans(tab) {
 }
 
 // ---------- переключатель с плавным скольжением и свайпом ----------
-const slideIn = (el, dir) => !still && el.animate([{ transform: `translateX(${dir * 36 * flip()}px)`, opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 280, easing: "cubic-bezier(.32,.72,0,1)" });
+const slideIn = (el, dir) => !still && el.animate([{ transform: `translateX(${dir * 36 * flip()}px)`, opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 440, easing: "cubic-bezier(.35,.15,.2,1)" });
 function segmented(box, items, value, pick) {
   let index = items.findIndex(x => x[0] === value), startX = null, swiped = false;
   box.className = "seg";
@@ -2281,7 +2281,7 @@ function home() {
   const box = $("card");
   const lift = (v, smooth) => {
     const t = $("track"); if (!t) return;
-    t.style.transition = smooth ? "transform .25s ease, opacity .25s ease" : "none";
+    t.style.transition = smooth ? "transform .38s cubic-bezier(.35,.15,.2,1), opacity .38s cubic-bezier(.35,.15,.2,1)" : "none";
     t.style.transform = `translateY(${v}px)`;
     t.style.opacity = String(1 - Math.min(Math.abs(v) / 260, 1));
   };
@@ -2298,8 +2298,8 @@ function home() {
         box.getBoundingClientRect();
         lift(0, true);
       }
-      setTimeout(() => sliding = false, 260);
-    }, 220);
+      setTimeout(() => sliding = false, 400);
+    }, 320);
   };
   box.onpointerdown = e => { if (sliding) return; x = e.clientX; y = e.clientY; axis = ""; box.setPointerCapture(e.pointerId); };
   box.onpointermove = e => {
