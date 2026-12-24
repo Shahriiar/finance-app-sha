@@ -162,14 +162,15 @@ let prefs = { remindAt: "10:00", lang: "ru", agreed: "", seen: [], name: "", tou
 const LANGS = [["ru","Русский"],["ky","Кыргызча"],["en","English"],["ar","العربية"]];
 const WORDS = {
 "Проверить бота": ["Ботту текшерүү", "Test the bot", "اختبار البوت"],
+"Не получилось связаться с сервером. Проверь интернет и попробуй позже.": ["Сервер менен байланышууга мүмкүн болгон жок. Интернетти текшерип, кийинчерээк аракет кыл.", "Could not reach the server. Check your internet and try again later.", "تعذّر الاتصال بالخادم. تحقق من الإنترنت وحاول لاحقاً."],
+"Напоминания временно не работают. Попробуй позже.": ["Эскертмелер убактылуу иштебей жатат. Кийинчерээк аракет кыл.", "Reminders are temporarily unavailable. Try again later.", "التذكيرات متوقفة مؤقتاً. حاول لاحقاً."],
+"Закрой приложение, открой его через бота и попробуй ещё раз.": ["Колдонмону жаап, аны бот аркылуу ачып, кайра аракет кыл.", "Close the app, open it from the bot and try again.", "أغلق التطبيق وافتحه من البوت وحاول مرة أخرى."],
+"Бот не смог написать тебе. Открой чат с ботом и нажми Start.": ["Бот сага жаза алган жок. Бот менен чатты ачып, Start бас.", "The bot could not message you. Open the chat with the bot and press Start.", "لم يتمكن البوت من مراسلتك. افتح المحادثة مع البوت واضغط Start."],
+"Сообщение отправлено, но напоминания по времени пока не работают. Попробуй позже.": ["Билдирүү жөнөтүлдү, бирок убакыт боюнча эскертмелер азырынча иштебейт. Кийинчерээк аракет кыл.", "The message was sent, but timed reminders are not working yet. Try again later.", "أُرسلت الرسالة، لكن التذكيرات المجدولة لا تعمل حالياً. حاول لاحقاً."],
+"(код {n})": ["(код {n})", "(code {n})", "(الرمز {n})"],
 "Открой приложение через бота в Telegram.": ["Колдонмону Telegramдагы бот аркылуу ач.", "Open the app from the bot in Telegram.", "افتح التطبيق من البوت في تيليجرام."],
 "Проверяю…": ["Текшерип жатам…", "Checking…", "جارٍ الفحص…"],
 "ANZO: проверка связи. Всё работает.": ["ANZO: байланышты текшерүү. Баары иштеп жатат.", "ANZO: connection test. Everything works.", "ANZO: اختبار الاتصال. كل شيء يعمل."],
-"Нет связи с сервером. В Apps Script доступ к веб-приложению должен быть «Все».": ["Сервер менен байланыш жок. Apps Scriptте веб-колдонмого кирүү «Баары» болушу керек.", "No connection to the server. In Apps Script, web app access must be Anyone.", "لا اتصال بالخادم. يجب أن يكون الوصول في Apps Script للجميع."],
-"На сервере старый скрипт. Замени код и сделай новую версию развертывания.": ["Серверде эски скрипт. Кодду алмаштырып, жайылтуунун жаңы версиясын жаса.", "The server runs the old script. Replace the code and deploy a new version.", "الخادم يشغّل النص القديم. استبدل الكود وانشر إصداراً جديداً."],
-"Сервер не принял запрос. Проверь BOT_TOKEN в свойствах скрипта.": ["Сервер суранычты кабыл алган жок. Скрипттин касиеттериндеги BOT_TOKENди текшер.", "The server rejected the request. Check BOT_TOKEN in script properties.", "رفض الخادم الطلب. تحقق من BOT_TOKEN في خصائص النص."],
-"Telegram не отправил сообщение. Открой бота и нажми Start.": ["Telegram билдирүүнү жөнөткөн жок. Ботту ачып, Start бас.", "Telegram did not send the message. Open the bot and press Start.", "لم يرسل تيليجرام الرسالة. افتح البوت واضغط Start."],
-"Сообщение отправлено, но расписание не включено. Запусти setup в Apps Script.": ["Билдирүү жөнөтүлдү, бирок расписание күйгүзүлгөн эмес. Apps Scriptте setup иштет.", "The message was sent, but the schedule is off. Run setup in Apps Script.", "أُرسلت الرسالة لكن الجدولة متوقفة. شغّل setup في Apps Script."],
 "Сообщение отправлено, проверь чат с ботом.": ["Билдирүү жөнөтүлдү, бот менен чатты текшер.", "Message sent, check the chat with the bot.", "أُرسلت الرسالة، تحقق من المحادثة مع البوت."],
 "Согласен на": ["Макулмун:", "I consent to", "أوافق على"],
 "обработку персональных данных": ["жеке маалыматтарды иштетүү", "personal data processing", "معالجة البيانات الشخصية"],
@@ -2223,16 +2224,19 @@ function planReminders() {
 }
 async function testBot() {
   const tell = text => ask(`<p style="font-size:14px;margin:0;line-height:1.5">${esc(text)}</p>`, [tr("Понятно")]);
+  // коды для разбора: 1 - нет ответа (в Apps Script доступ должен быть «Все»), 2 - на сервере старый скрипт,
+  // 3 - запрос не принят (BOT_TOKEN или устаревший вход), 4 - Telegram не отправил, 5 - не запущен setup
+  const fail = (n, text) => tell(tr(text) + " " + tr("(код {n})", { n }));
   if (!tg || !tg.initData) return tell(tr("Открой приложение через бота в Telegram."));
   toast(tr("Проверяю…"));
   let r;
   try { r = await (await fetch(SERVER, { method: "POST", body: JSON.stringify({ initData: tg.initData, test: tr("ANZO: проверка связи. Всё работает.") }) })).json(); }
-  catch (e) { return tell(tr("Нет связи с сервером. В Apps Script доступ к веб-приложению должен быть «Все».")); }
+  catch (e) { return fail(1, "Не получилось связаться с сервером. Проверь интернет и попробуй позже."); }
   hideToast();
-  if (!r.version) return tell(tr("На сервере старый скрипт. Замени код и сделай новую версию развертывания."));
-  if (r.why === "token") return tell(tr("Сервер не принял запрос. Проверь BOT_TOKEN в свойствах скрипта."));
-  if (r.why === "send") return tell(tr("Telegram не отправил сообщение. Открой бота и нажми Start.") + " " + (r.detail || ""));
-  if (!r.timer) return tell(tr("Сообщение отправлено, но расписание не включено. Запусти setup в Apps Script."));
+  if (!r.version) return fail(2, "Напоминания временно не работают. Попробуй позже.");
+  if (r.why === "token") return fail(3, "Закрой приложение, открой его через бота и попробуй ещё раз.");
+  if (r.why === "send") return fail(4, "Бот не смог написать тебе. Открой чат с ботом и нажми Start.");
+  if (!r.timer) return fail(5, "Сообщение отправлено, но напоминания по времени пока не работают. Попробуй позже.");
   sentPlan = ""; planReminders();
   tell(tr("Сообщение отправлено, проверь чат с ботом."));
 }
