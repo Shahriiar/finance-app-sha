@@ -938,6 +938,8 @@ async function readCloud() {
   const info = m ? JSON.parse(m) : null;
   return { meta: info, json: await readData(info) };
 }
+let litter = [], lastWrite = 0; // litter - части, загруженные зря
+// вернёт false, если пока грузили части, облако обновило другое устройство
 // сначала пишем новые части и только потом переключаем оглавление, чтобы обрыв связи не испортил данные
 async function write(json) {
   const { ops, ...core } = JSON.parse(json), months = {};
@@ -950,50 +952,188 @@ async function write(json) {
     parts.push([key, n]);
     if (!have.has(key)) await Promise.all(Array.from({ length: n }, (_, i) => backend.set(key + "_" + i, text.slice(i * CHUNK, (i + 1) * CHUNK))));
   }
-  const next = { v: Date.now(), parts };
+  // log - номера прошлых версий: по ним видно, что чью-то версию затёрли
+  // дробная часть случайная: два устройства могут писать в одну и ту же миллисекунду
+  const next = { v: Math.max(Date.now(), Math.floor(old && old.v || 0) + 1) + Math.round(Math.random() * 1000) / 1000, parts, log: old ? [...(old.log || []), old.v || 0].slice(-8) : [0] };
+  // части прошлой версии живут до следующей записи: их может использовать другое устройство, которое пишет одновременно
+  const used = new Set(chunkKeys(next)), unused = list => chunkKeys({ parts: list }).filter(k => !used.has(k));
+  const extra = old && old.parts ? unused((old.trash || [])) : chunkKeys(old).filter(k => !used.has(k));
+  next.trash = [...(old && old.parts || []), ...litter].filter((p, i, all) => !parts.some(q => q[0] === p[0]) && all.findIndex(q => q[0] === p[0]) === i);
+  if (JSON.stringify(next).length > 4000) { extra.push(...unused(next.trash || [])); delete next.trash; }
+  if (cloud) {
+    const [now] = await backend.get(["meta"]);
+    if ((now ? JSON.parse(now).v || 0 : 0) !== (old && old.v || 0)) { litter.push(...parts.filter(p => !have.has(p[0]))); return false; }
+  }
+  if (cloud) local.set("tried", JSON.stringify({ v: next.v, base: old && old.v || 0, free: freeBacks(core.debts, ops) }));
   await backend.set("meta", JSON.stringify(next));
-  meta = next;
-  const used = new Set(chunkKeys(next)), extra = chunkKeys(old).filter(k => !used.has(k));
+  meta = next; litter = []; lastWrite = Date.now();
   if (extra.length) backend.remove(extra).catch(() => {});
+  return true;
 }
-// копия данных на телефоне: json, base - какой версией облака она основана, dirty - ещё не отправлена
+// копия данных на телефоне: json, base - какой версией облака она основана, dirty - ещё не отправлена,
+// was - как данные выглядели в облаке до наших правок (версия wasV): без этого не отличить «удалили там» от «добавили здесь»;
+// was0 - то же на шаг раньше, нужно пару секунд после отправки, если нашу версию затрут
 const copy = () => JSON.parse(local.get("data") || "null");
-const keep = (json, dirty, edit = 0) => local.set("data", JSON.stringify({ json, dirty, edit, base: meta && meta.v || 0, meta }));
-// если пока не было связи, что-то записали с другого устройства: объединяем по номерам записей
-function merge(there, here) {
-  if ((there.cur || "") !== (here.cur || "")) return here;
-  const out = { ...there, ...here };
-  ["ops", "acc", "debts", "goals", "rec"].forEach(key => {
-    const all = new Map((there[key] || []).map(x => [x.id, x]));
-    (here[key] || []).forEach(x => all.set(x.id, x));
-    out[key] = [...all.values()];
+function keep(json, dirty, edit = 0, past = {}) {
+  const data = { json, dirty, edit, base: meta && meta.v || 0, meta };
+  try { local.set("data", JSON.stringify({ ...data, ...past })); }
+  catch (e) { local.set("data", JSON.stringify(data)); } // мало места: главное - сами данные
+}
+
+// ---------- слияние устройств: сравниваем обе стороны с тем, что было до правок ----------
+const clone = x => JSON.parse(JSON.stringify(x));
+const canon = v => Array.isArray(v) ? v.map(canon) : v && typeof v === "object" ? Object.keys(v).sort().filter(k => v[k] !== undefined).map(k => [k, canon(v[k])]) : v;
+const same = (a, b) => a === b || JSON.stringify(canon(a)) === JSON.stringify(canon(b));
+// b1, b2 - прошлое состояние для «там» и «здесь»; если поле меняли оба, остаётся то, что здесь
+function mergeFields(b1, b2, there, here) {
+  const out = {};
+  new Set([...Object.keys(there), ...Object.keys(here)]).forEach(k => {
+    const v = same(here[k], b2[k]) ? there[k] : here[k];
+    if (v !== undefined) out[k] = v;
   });
   return out;
 }
+// списки: добавленное остаётся, удалённое на одном устройстве удаляется, а правка важнее удаления
+function mergeList(id, b1, b2, there, here, join) {
+  const maps = [b1, b2, there, here].map(list => new Map((list || []).map(x => [id(x), x]))), [B1, B2, T, H] = maps;
+  return [...new Set([...T.keys(), ...H.keys()])].map(k => {
+    const t = T.get(k), h = H.get(k);
+    if (t && h) return join(B1.get(k), B2.get(k), t, h);
+    const old = (t ? B1 : B2).get(k);
+    return old && same(old, t || h) ? null : t || h;
+  }).filter(Boolean);
+}
+const linked = (ops, key, sum) => { const m = {}; (ops || []).forEach(o => { if (!o.del && o[key]) m[o[key]] = (m[o[key]] || 0) + sum(o); }); return m; };
+// часть возврата, для которой нет операции («без изменения баланса»)
+const freeBacks = (debts, ops) => { const paid = linked(ops, "debt", o => o.sum); return Object.fromEntries((debts || []).map(d => [d.id, d.back - (paid[d.id] || 0)])); };
+// суммы долгов и целей складываем, а не берём с одного устройства
+function mergeCounter(out, sides, list, key, prop, sum, tried) {
+  const paid = sides.map(x => linked(x.ops, key, sum)), all = linked(out.ops, key, sum);
+  (out[list] || []).forEach(x => {
+    let [b1, b2, t, h] = sides.map((s, i) => { const y = (s[list] || []).find(z => z.id === x.id); return y ? (y[prop] || 0) - (paid[i][x.id] || 0) : null; });
+    if (tried && tried[x.id] !== undefined) b1 = b2 = tried[x.id];
+    const free = b1 === null || b2 === null ? Math.max(t === null ? h : t, h === null ? t : h) : b1 + (t === null ? 0 : t - b1) + (h === null ? 0 : h - b2);
+    const v = Math.max(0, free + (all[x.id] || 0));
+    if (v || x[prop] !== undefined) x[prop] = v;
+  });
+}
+// повторяем на других данных смену валюты, сделанную на втором устройстве, по тому же курсу
+async function replay(x, steps) {
+  for (const s of steps) {
+    if (hasMoney(x)) {
+      if (s.own) x.orig = {};
+      convertAll(s.rates || (await getRates()).rates, s.from, s.to, x);
+    }
+    x.cur = s.to;
+  }
+  return x;
+}
+// курс не записан (меняли в старой версии): считаем его по одинаковым записям, а если их нет - берём биржевой
+async function bridge(a, b) {
+  const from = a.cur || prefs.currency, to = b.cur || prefs.currency;
+  const sums = x => new Map([...x.acc.map(y => ["a" + y.id, y.open]), ...x.ops.map(y => ["o" + y.id, y.sum]), ...(x.debts || []).map(y => ["d" + y.id, y.sum]), ...(x.goals || []).map(y => ["g" + y.id, y.need]), ...(x.rec || []).map(y => ["r" + y.id, y.sum]), ...Object.entries(x.limits || {}).map(([k, v]) => ["l" + k, v])]);
+  const B = sums(b), pairs = [...sums(a)].filter(([k, v]) => v > 0 && B.get(k) > 0).sort((p, q) => q[1] - p[1]).slice(0, 9).map(([k, v]) => B.get(k) / v).sort((p, q) => p - q);
+  if (pairs.length && from !== to) return { from, to, own: true, rates: { [from]: 1, [to]: pairs[pairs.length >> 1] } };
+  return { from, to };
+}
+const OP_KIND = ["type", "cat", "acc", "to", "dir", "out", "sad"]; // эти поля имеют смысл только вместе
+async function merge(base, there, here, tried) {
+  const t = clone(there), h = clone(here), cur = x => x.cur || "";
+  const steps = async x => {
+    if (!base) return [];
+    const known = new Set((base.fx || []).map(s => s.id)), list = (x.fx || []).filter(s => !known.has(s.id));
+    return (list.length ? list[list.length - 1].to : cur(base)) === cur(x) ? list : [await bridge(base, x)];
+  };
+  const st = await steps(t), sh = await steps(h);
+  const b1 = base ? await replay(clone(base), st) : { ops: [] }, b2 = base ? await replay(clone(base), sh) : { ops: [] };
+  if (st.length || sh.length || !base) tried = null;
+  if (cur(t) !== cur(h)) {
+    // остаётся валюта того, кто её менял; если меняли оба - та, что уже в облаке
+    const toThere = !base || cur(t) !== cur(base), [win, other, old] = toThere ? [t, h, b2] : [h, t, b1];
+    const way = base && cur(other) === cur(base) ? (toThere ? st : sh) : [await bridge(other, win)];
+    await replay(other, way);
+    if (base) await replay(old, way);
+  }
+  const sides = [b1, b2, t, h], part = (k, empty) => sides.map(x => x[k] || empty);
+  const out = mergeFields(b1, b2, t, h);
+  ["acc", "debts", "goals", "rec"].forEach(k => { if (t[k] || h[k]) out[k] = mergeList(x => x.id, ...part(k), (o1, o2, x, y) => mergeFields(o1 || {}, o2 || {}, x, y)); });
+  out.ops = mergeList(x => x.id, ...part("ops"), (o1, o2, x, y) => {
+    const op = mergeFields(o1 || {}, o2 || {}, x, y), from = o2 && OP_KIND.every(k => same(y[k], o2[k])) ? x : y;
+    OP_KIND.forEach(k => { if (from[k] === undefined) delete op[k]; else op[k] = from[k]; });
+    return op;
+  });
+  mergeCounter(out, sides, "debts", "debt", "back", o => o.sum, tried);
+  mergeCounter(out, sides, "goals", "goal", "have", o => -o.dir * o.sum);
+  mergeCounter(out, sides, "goals", "goal", "locked", o => o.out ? 0 : -o.dir * o.sum);
+  ["cats", "gone"].forEach(k => {
+    out[k] = {};
+    ["e", "i"].forEach(type => out[k][type] = mergeList(c => c[1], ...sides.map(x => (x[k] || {})[type]), (o1, o2, x, y) => o2 && same(y, o2) ? x : y));
+  });
+  ["e", "i"].forEach(type => out.gone[type] = out.gone[type].filter(c => !out.cats[type].some(x => x[1] === c[1])));
+  ["limits", "orig"].forEach(k => { if (t[k] || h[k]) out[k] = mergeFields(...part(k, {})); });
+  if (t.sadaka && h.sadaka) {
+    const s = part("sadaka", {});
+    out.sadaka = { ...mergeFields(...s), paid: mergeFields(...s.map(x => x.paid || {})) };
+    if (t.sadaka.turn || h.sadaka.turn) out.sadaka.turn = Math.max(t.sadaka.turn || 0, h.sadaka.turn || 0);
+  }
+  if (t.fx || h.fx) out.fx = [...new Map([...(t.fx || []), ...(h.fx || [])].map(s => [s.id, s])).values()].sort((a, b) => a.id < b.id ? -1 : 1).slice(-20);
+  return out;
+}
+// нашу отправленную версию затёрло другое устройство, которое писало в ту же секунду
+const common = (info, mine) => (mine.meta && mine.meta.log || []).filter(v => info.log.includes(v)).pop(); // последняя общая версия
+const overwritten = (info, mine) => !!(info && info.log && info.v !== mine.base && !info.log.includes(mine.base) && common(info, mine) !== undefined);
+
+// вернёт false, если до облака не достучались и показана копия с телефона
 async function loadData() {
-  let mine = null;
-  let fresh = null;
+  let fresh = null, ok = true;
   if (!cloud) {
     const there = await readCloud();
     meta = there.meta; fresh = there.json;
   } else {
     try {
-      const there = await readCloud();
-      mine = copy(); // читаем после облака: за это время могли добавить запись
-      meta = there.meta;
-      if (mine && mine.dirty) {
-        const changed = there.json && (there.meta.v || 0) !== mine.base;
-        fresh = changed ? JSON.stringify(merge(JSON.parse(there.json), JSON.parse(mine.json))) : mine.json;
-        keep(fresh, true, mine.edit);
-      } else { fresh = there.json; keep(fresh, false); }
+      const there = await readCloud(), v = there.meta && there.meta.v || 0;
+      for (;;) {
+        const mine = copy(); // читаем после облака: за это время могли добавить запись
+        const lost = !!(mine && there.json && overwritten(there.meta, mine));
+        if (!mine || !(mine.dirty || lost)) { meta = there.meta; fresh = there.json; keep(fresh, false); break; }
+        if (!there.json || v === mine.base) {
+          const known = mine.wasV === mine.base && mine.was !== undefined;
+          meta = there.meta; fresh = mine.json;
+          keep(fresh, true, mine.edit, known ? { was: mine.was, wasV: v, was0: mine.was0, was0V: mine.was0V } : { was: there.json, wasV: v });
+          break;
+        }
+        const from = lost ? common(there.meta, mine) : mine.base;
+        const was = mine.wasV === from ? mine.was : mine.was0V === from ? mine.was0 : undefined;
+        const old = was === undefined ? null : was ? JSON.parse(was) : DEFAULT_DB();
+        // прошлая отправка могла дойти, хотя ответа мы не получили: тогда возвраты долгов в облаке уже наши
+        const sent = JSON.parse(local.get("tried") || "null");
+        const echo = sent && sent.base === mine.base && (sent.v === v || (there.meta.log || []).includes(sent.v));
+        const both = JSON.stringify(await merge(old, JSON.parse(there.json), JSON.parse(mine.json), echo ? sent.free : null));
+        const now = copy();
+        if (!now || now.edit !== mine.edit || now.base !== mine.base) continue; // пока объединяли, добавили ещё запись
+        meta = there.meta; fresh = both;
+        keep(fresh, true, mine.edit, { was: there.json, wasV: v });
+        break;
+      }
     } catch (e) {
-      mine = copy();
+      const mine = copy();
       if (!mine) throw e;
-      meta = mine.meta; fresh = mine.json;
+      meta = mine.meta; fresh = mine.json; ok = false;
     }
   }
   db = fresh ? JSON.parse(fresh) : DEFAULT_DB();
   db.ops = db.ops.filter(o => !o.del || Date.now() - o.del < 21 * 864e5);
+  return ok;
+}
+// показать данные, пришедшие с другого устройства
+function showFresh() {
+  const changed = !!db.cur && db.cur !== prefs.currency;
+  if (db.cur) prefs.currency = db.cur;
+  if (!unlocked || !configured || setup || !$("app").querySelector("nav,#sheet,#done")) return;
+  // сменилась валюта: открытую форму закрываем, иначе сумма запишется не в той валюте
+  if (changed) { document.querySelectorAll(".modal").forEach(x => x.remove()); return home(); }
+  // остальные открытые формы не трогаем: перерисовываем только главный экран
+  if ($("card") && !document.querySelector(".modal,.coach,#sheet")) home();
 }
 let sending = false;
 async function sync() {
@@ -1009,11 +1149,19 @@ async function sync() {
     const mine = copy();
     if (mine && mine.dirty) {
       const [there] = await backend.get(["meta"]), info = there ? JSON.parse(there) : null;
-      if (info && (info.v || 0) !== mine.base) { sending = false; await loadData(); return sync(); }
+      if (info && (info.v || 0) !== mine.base) {
+        const ok = await loadData();
+        sending = false;
+        if (!ok) return; // попробуем позже
+        showFresh();
+        return sync();
+      }
+      const pause = lastWrite + 2000 - Date.now(); // даём облаку успокоиться, чтобы два устройства не затирали друг друга
+      if (pause > 0) { sending = false; setTimeout(sync, pause); return; }
       meta = info;
-      await write(mine.json);
-      const now = copy();
-      keep(now.json, now.edit !== mine.edit, now.edit);
+      if (!await write(mine.json)) { sending = false; return sync(); }
+      const now = copy(), more = now.edit !== mine.edit;
+      keep(now.json, more, now.edit, more ? { was: mine.json, wasV: meta.v, was0: mine.was, was0V: mine.wasV } : { was: mine.was, wasV: mine.wasV });
       sent = true;
     }
   } catch (e) {} // попробуем позже
@@ -1029,9 +1177,8 @@ async function refresh() {
     const [there] = await backend.get(["meta"]);
     if (!there || (JSON.parse(there).v || 0) === (meta && meta.v || 0) || saving) return;
     await loadData();
-    if (db.cur) prefs.currency = db.cur;
-    // открытые формы не трогаем: перерисовываем только главный экран
-    if ($("card") && !document.querySelector(".modal,.coach,#sheet")) home();
+    showFresh();
+    sync();
   } catch (e) {}
 }
 addEventListener("online", sync);
@@ -1045,7 +1192,10 @@ async function persist() {
   const json = JSON.stringify(db);
   planReminders();
   if (!cloud) return write(json);
-  keep(json, true, Date.now() + Math.random());
+  const prev = copy(); // запоминаем, что было в облаке до этой правки
+  const past = !prev ? {} : prev.dirty ? { was: prev.was, wasV: prev.wasV, was0: prev.was0, was0V: prev.was0V }
+    : { was: prev.json || "", wasV: prev.base, ...(Date.now() - lastWrite < 15000 ? { was0: prev.was, was0V: prev.wasV } : {}) };
+  keep(json, true, Date.now() + Math.random(), past);
   if (!navigator.onLine) { waitingToast = true; toast(tr("Сохранено на телефоне, отправится при связи")); }
   sync();
 }
@@ -1629,7 +1779,7 @@ function plans(tab) {
       const warn = left > 0 && d.date <= iso(soon);
       const [, inner] = card(d, `<span style="display:flex;justify-content:space-between;gap:8px"><span>${d.my ? tr("Я должен") : tr("Мне должен")}: ${esc(d.who)}</span><b>${money(d.sum)}</b></span>
         <span style="display:flex;justify-content:space-between;font-size:13px;margin-top:6px"><span>${d.my ? tr("Отдал") : tr("Вернули")}: <b>${money(d.back)}</b></span><span>${tr("Осталось")}: <b style="color:${d.my && left ? "var(--red)" : "var(--gr)"}">${money(left)}</b></span></span>
-        ${bar(d.back / d.sum * 100, "var(--tx)")}
+        ${bar(Math.min(100, d.back / d.sum * 100), "var(--tx)")}
         <span style="font-size:12px;color:${warn ? "var(--red)" : "var(--mu)"}">${left ? (warn ? icon("alert-triangle") + " " : "") + tr("Вернуть до {d}", { d: dmy(d.date) }) : icon("check") + " " + tr("Долг закрыт")}</span>`);
       if (!inner) return;
       if (left) {
@@ -1818,26 +1968,26 @@ async function getRates() {
     return { rates: data.rates, date: new Date(data.time_last_update_unix * 1000).toLocaleDateString("ru-RU") };
   } finally { clearTimeout(timer); }
 }
-const hasMoney = () => db.ops.length || db.acc.some(a => a.open) || (db.debts || []).length || (db.goals || []).length || (db.rec || []).length || Object.keys(db.limits || {}).length || (db.sadaka && db.sadaka.target);
+const hasMoney = (x = db) => x.ops.length || x.acc.some(a => a.open) || (x.debts || []).length || (x.goals || []).length || (x.rec || []).length || Object.keys(x.limits || {}).length || (x.sadaka && x.sadaka.target);
 // помним исходную сумму, чтобы при возврате на прежнюю валюту не копилась ошибка округления
-function convertAll(rates, from, to) {
-  db.orig = db.orig || {};
+function convertAll(rates, from, to, x = db) {
+  x.orig = x.orig || {};
   const one = (key, obj, prop) => {
     const v = obj[prop];
     if (!v) return;
-    let o = db.orig[key];
+    let o = x.orig[key];
     if (!o || o[2] !== v || !rates[o[0]]) o = [from, v];
     const next = o[0] === to ? o[1] : Math.max(1, Math.round(o[1] * rates[to] / rates[o[0]]));
-    db.orig[key] = [o[0], o[1], next];
+    x.orig[key] = [o[0], o[1], next];
     obj[prop] = next;
   };
-  db.acc.forEach(a => one("a:" + a.id, a, "open"));
-  db.ops.forEach(o => one("o:" + o.id, o, "sum"));
-  (db.rec || []).forEach(r => one("r:" + r.id, r, "sum"));
-  Object.keys(db.limits || {}).forEach(k => one("l:" + k, db.limits, k));
-  (db.debts || []).forEach(d => { one("d:" + d.id, d, "sum"); one("b:" + d.id, d, "back"); });
-  (db.goals || []).forEach(g => { one("n:" + g.id, g, "need"); one("h:" + g.id, g, "have"); one("k:" + g.id, g, "locked"); });
-  if (db.sadaka) { one("s", db.sadaka, "target"); Object.keys(db.sadaka.paid).forEach(k => one("p:" + k, db.sadaka.paid, k)); }
+  x.acc.forEach(a => one("a:" + a.id, a, "open"));
+  x.ops.forEach(o => one("o:" + o.id, o, "sum"));
+  (x.rec || []).forEach(r => one("r:" + r.id, r, "sum"));
+  Object.keys(x.limits || {}).forEach(k => one("l:" + k, x.limits, k));
+  (x.debts || []).forEach(d => { one("d:" + d.id, d, "sum"); one("b:" + d.id, d, "back"); });
+  (x.goals || []).forEach(g => { one("n:" + g.id, g, "need"); one("h:" + g.id, g, "have"); one("k:" + g.id, g, "locked"); });
+  if (x.sadaka) { one("s", x.sadaka, "target"); Object.keys(x.sadaka.paid).forEach(k => one("p:" + k, x.sadaka.paid, k)); }
 }
 // всплывающее окно: вернёт номер нажатой кнопки (-1 - отмена) и то, что введено в поле
 function ask(html, buttons) {
@@ -1856,6 +2006,8 @@ function ask(html, buttons) {
 }
 const STRENGTH = ["EUR", "USD", "AED", "RUB", "KGS"]; // чтобы курс писался привычно: 1 USD = 87 KGS
 const rateText = n => n.toLocaleString("ru-RU", { maximumFractionDigits: 4 });
+// курс сохраняем, чтобы записи с другого устройства пересчитались так же
+const noteRate = (from, to, own, rates) => db.fx = [...(db.fx || []), { id: newId(), from, to, own: own ? true : undefined, rates: rates && Object.fromEntries(CURRENCIES.filter(c => rates[c]).map(c => [c, rates[c]])) }].slice(-20);
 async function changeCurrency(select) {
   const from = prefs.currency, to = select.value, back = () => select.value = from;
   if (hasMoney()) {
@@ -1881,8 +2033,8 @@ async function changeCurrency(select) {
     const sure = await ask(`<b>${tr("Точно пересчитать все суммы в {to}?", { to })}</b><p>1 ${strong} = ${rateText(rate)} ${weak}<br><span style="font-size:13px;color:var(--mu)">${own ? tr("Твой курс") : tr("Курс биржи")}</span></p>`, [tr("Да, пересчитать")]);
     if (sure.i < 0) return back();
     const rates = own ? { [strong]: 1, [weak]: rate } : data.rates;
-    if (!await commit(() => { if (own) db.orig = {}; convertAll(rates, from, to); db.cur = to; })) return back();
-  } else if (!await commit(() => db.cur = to)) return back();
+    if (!await commit(() => { if (own) db.orig = {}; convertAll(rates, from, to); db.cur = to; noteRate(from, to, own, rates); })) return back();
+  } else if (!await commit(() => { db.cur = to; noteRate(from, to); })) return back();
   prefs.currency = to;
   if (configured) save("prefs", JSON.stringify(prefs));
 }
