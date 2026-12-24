@@ -141,7 +141,7 @@ input[type=date],input[type=time]{height:44px;padding-top:10px;padding-bottom:10
 </style>
 </head>
 <body>
-<svg id="dunes" viewBox="0 0 340 700" preserveAspectRatio="none"  aria-hidden="true"><g fill="none" stroke="#fff" stroke-linecap="round"><path d="M-30 420C60 300 150 330 210 380S310 390 370 320" stroke-width="16" stroke-opacity=".055"/><path d="M-30 530C70 420 130 500 210 540S310 500 370 450" stroke-width="28" stroke-opacity=".045"/><path d="M-30 650C90 570 190 620 370 570" stroke-width="42" stroke-opacity=".035"/></g></svg>
+<svg id="dunes" viewBox="0 0 340 700" preserveAspectRatio="none"  aria-hidden="true"><g fill="none" stroke="#fff" stroke-linecap="round"><path d="M-30 420C60 300 150 330 210 380S310 390 370 320" stroke-width="16" stroke-opacity=".16"/><path d="M-30 530C70 420 130 500 210 540S310 500 370 450" stroke-width="28" stroke-opacity=".16"/><path d="M-30 650C90 570 190 620 370 570" stroke-width="42" stroke-opacity=".16"/></g></svg>
 <div id="app"></div>
 <div id="toast" role="status"></div>
 <script>
@@ -530,10 +530,17 @@ function applyLang() {
 const tg = window.Telegram && window.Telegram.WebApp;
 document.title = APP_NAME;
 if (tg) { tg.ready(); tg.expand(); if (tg.isVersionAtLeast("8.0") && tg.isFullscreen) tg.exitFullscreen(); if (tg.isVersionAtLeast("7.7")) tg.disableVerticalSwipes(); }
+// смешивает два цвета #rrggbb: share - доля первого
+const mix = (a, b, share) => "#" + [1, 3, 5].map(i => Math.round(parseInt(a.slice(i, i + 2), 16) * share + parseInt(b.slice(i, i + 2), 16) * (1 - share)).toString(16).padStart(2, "0")).join("");
 function applyTheme() {
   const colors = THEMES[prefs.theme][1];
   for (const k in colors) document.documentElement.style.setProperty("--" + k, colors[k]);
-  if (tg && tg.isVersionAtLeast("6.1")) { tg.setHeaderColor(colors.bg); tg.setBackgroundColor(colors.bg); }
+  // фон берёт цвет выбранной карты: сверху мягкий оттенок, ниже волны того же цвета
+  const dark = prefs.theme === "graphite"; // на светлых темах цвет разбавлен белым, иначе суммы плохо читаются
+  const tone = dark ? TONES[card] : mix("#ffffff", TONES[card], .5), top = mix(tone, colors.bg, dark ? .25 : .32), back = $("dunes");
+  back.style.background = `linear-gradient(180deg,${top},${colors.bg} 62%)`;
+  back.firstElementChild.setAttribute("stroke", tone);
+  if (tg && tg.isVersionAtLeast("6.1")) { tg.setHeaderColor(top); tg.setBackgroundColor(colors.bg); }
 }
 const $ = id => document.getElementById(id);
 const icon = c => `<i class="ti ti-${c}" aria-hidden="true"></i>`;
@@ -888,6 +895,8 @@ const st=(x,y,n,u,f)=>{let d=`M${x} ${y-n*u}`;for(let i=0;i<n;i++)d+=`h${u}v${u}
 let carpet=R('#5c1f27')+[[9,'#e9dcc3'],[8,'#1d3450'],[6,'#b0483c'],[5,'#e9dcc3'],[3,'#2f6b60'],[1,'#e9dcc3']].map(([n,f])=>st(284,76,n,4.5,f)).join('');for(let x=0;x<330;x+=18)carpet+=P(`M${x} 12l9 -8l9 8ZM${x} 194l9 8l9 -8Z`,'#e9dcc3');
 const calli=R('#111417')+'<text x="310" y="84" direction="rtl" text-anchor="start" style="font-size:58px;fill:#e8eaec">بركة</text>'+L('M238 96C270 106 290 88 312 95','#c4473a',2.5);
 const D=[['Горы и конь',mount],['Караван',caravan],['Парусник',sail],['Город в линиях',city],['Мрамор',marble,1],['Кавказский ковёр',carpet],['Каллиграфия',calli]];
+// цвет фона под каждую карту, в том же порядке
+const TONES = ["#5b7590", "#d9896a", "#4d8a93", "#e8896a", "#9aa0a6", "#a83a48", "#c4473a"];
 
 function cardSvg(k) {
   const [name, art, light] = D[k], f = light ? "#14181b" : "#fff";
@@ -908,7 +917,7 @@ function designs() {
     const b = document.createElement("button");
     b.className = "design"; b.setAttribute("aria-pressed", k === card);
     b.innerHTML = `${preview(k)}<span>${k === card ? icon("check") + " " : ""}${tr(name)}</span>`;
-    b.onclick = async () => { card = k; await save("card", String(card)); go("pop", settings); };
+    b.onclick = async () => { card = k; applyTheme(); await save("card", String(card)); go("pop", settings); };
     $("grid").appendChild(b);
   });
 }
@@ -2557,7 +2566,8 @@ async function start() {
     tries = JSON.parse((await store.get("tries")) || '{"n":0,"until":0}');
     card = (Number(await store.get("card")) || 0) % D.length;
     const p = await store.get("prefs");
-    if (p) { Object.assign(prefs, JSON.parse(p)); configured = true; applyTheme(); applyLang(); }
+    if (p) { Object.assign(prefs, JSON.parse(p)); configured = true; applyLang(); }
+    applyTheme();
     await loadData();
     if (db.cur) prefs.currency = db.cur;
     sel = (await store.get("sel")) || "main";
