@@ -47,6 +47,7 @@ nav .plus span{width:52px;height:52px;border-radius:16px;background:var(--tx);co
 .op .acts{position:absolute;right:0;top:0;bottom:0;width:160px;display:flex;visibility:hidden}
 .op.open .acts{visibility:visible}
 .op .acts button{flex:1;font-size:11px;background:var(--field);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
+.main:disabled,.btn:disabled{opacity:.35;cursor:default}
 .main:active,.btn:active,.keys button:active,nav button:active,button:active>.tile{opacity:.6}
 .sheet{flex:1;min-height:0;display:flex;flex-direction:column}
 .sheet .scroll{padding-top:6px;padding-bottom:4px}
@@ -1348,6 +1349,7 @@ async function openRepeat(id) {
 // ---------- добавление и правка операции ----------
 function addScreen(op) {
   let type = op ? op.type : "e", cat = op ? op.cat : null, edit = false;
+  const picked = {};
   let expr = op ? String(op.sum / 100).replace(".", ",") : "";
   $("app").innerHTML = `<div class="sheet" id="sheet">
     <div class="bar"><button id="x" class="back" aria-label="${tr("Назад")}">${icon("chevron-left")}</button>
@@ -1380,7 +1382,8 @@ function addScreen(op) {
   };
   const types = () => {
     const step = segmented($("types"), [["e",tr("Расход")],["i",tr("Доход")]], type, (k, dir) => {
-      type = k; cat = null; expr = ""; quick(); cats(); amount(); slideIn($("cats"), dir); slideIn($("am"), dir);
+      // сумму и выбор категории не теряем
+      picked[type] = cat; type = k; cat = picked[k] || null; $("err").textContent = ""; quick(); cats(); amount(); slideIn($("cats"), dir); slideIn($("am"), dir);
     });
     swipeable($("sheet").querySelector(".scroll"), step);
   };
@@ -1405,9 +1408,10 @@ function addScreen(op) {
     $("mx").onclick = () => win.remove();
     $("nn").oninput = e => { e.target.value = cleanName(e.target.value); $("merr").textContent = ""; };
     $("nadd").onclick = async () => {
-      const name = $("nn").value.trim();
+      const plain = s => s.trim().toLowerCase().replace(/\s+/g, " "), alike = c => plain(c[1]) === plain($("nn").value) || plain(nm(c[1])) === plain($("nn").value);
+      const removed = db.gone[type].find(alike), name = removed ? removed[1] : $("nn").value.trim(); // удалённую возвращаем с прежним названием
       if (!name) return $("merr").textContent = tr("Введите название");
-      if (db.cats[type].some(c => c[1] === name || nm(c[1]) === name)) return $("merr").textContent = tr("Такая категория уже есть");
+      if (db.cats[type].some(alike)) return $("merr").textContent = tr("Такая категория уже есть");
       if (!await commit(() => { db.gone[type] = db.gone[type].filter(c => c[1] !== name); db.cats[type].push([chosen, name]); })) return;
       cat = name; win.remove(); cats();
     };
@@ -2415,15 +2419,17 @@ function settings() {
   $("lang").onchange = e => { prefs.lang = e.target.value; applyLang(); if (configured) save("prefs", JSON.stringify(prefs)); settings(); };
   if (!first) $("excel").onclick = exportExcel;
   $("cur").onchange = e => changeCurrency(e.target);
-  $("th").onchange = e => { prefs.theme = e.target.value; applyTheme(); };
+  const saveNow = () => { if (configured) save("prefs", JSON.stringify(prefs)); };
+  $("th").onchange = e => { prefs.theme = e.target.value; applyTheme(); saveNow(); };
   $("day").oninput = e => {
     let v = e.target.value.replace(/\D/g, "");
     if (Number(v) > 28) v = "28";
     if (v === "0") v = "";
     e.target.value = v;
     prefs.monthStart = Number(v) || 1;
+    saveNow();
   };
-  $("tap").onclick = () => { prefs.tapHide = !prefs.tapHide; tapv(); };
+  $("tap").onclick = () => { prefs.tapHide = !prefs.tapHide; tapv(); saveNow(); };
   if (!first) $("newpin").onclick = () => { save("prefs", JSON.stringify(prefs)); createPin(); };
   $("look").onclick = () => go("push", designs);
   if (!first) {
