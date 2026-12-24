@@ -225,6 +225,23 @@ const WORDS = {
 "Записать без изменения баланса": ["Балансты өзгөртпөй жазуу", "Record without changing balance", "تسجيل دون تغيير الرصيد"],
 "С какого счёта": ["Кайсы эсептен", "From account", "من حساب"],
 "На какой счёт": ["Кайсы эсепке", "To account", "إلى حساب"],
+"С какого счёта дал": ["Кайсы эсептен бердим", "Lent from account", "من أي حساب أقرضت"],
+"На какой счёт получил": ["Кайсы эсепке алдым", "Received to account", "إلى أي حساب استلمت"],
+"Если это старый долг и деньги уже учтены, выбери «Не менять баланс».": ["Эгер бул эски карыз болсо жана акча мурда эсепке алынса, «Балансты өзгөртпөө» дегенди танда.", "If this is an old debt and the money is already counted, choose “Don't change balance”.", "إذا كان الدين قديماً والمبلغ محسوباً من قبل، فاختر «لا تغير الرصيد»."],
+"Дал в долг": ["Карызга бердим", "Lent", "أقرضت"],
+"Взял в долг": ["Карызга алдым", "Borrowed", "اقترضت"],
+"Мне вернули": ["Мага кайтарышты", "Repaid to me", "سُدّد لي"],
+"Вернул долг": ["Карызды кайтардым", "Repaid debt", "سدّدت الدين"],
+"Баланс не менялся": ["Баланс өзгөргөн жок", "Balance not changed", "لم يتغير الرصيد"],
+"Долг удалён": ["Карыз өчүрүлдү", "Debt deleted", "حُذف الدين"],
+"Возвраты": ["Кайтаруулар", "Repayments", "الدفعات المسددة"],
+"Отменить возврат": ["Кайтарууну жокко чыгаруу", "Cancel repayment", "إلغاء السداد"],
+"Возврат отменён": ["Кайтаруу жокко чыгарылды", "Repayment cancelled", "أُلغي السداد"],
+"Удалить долг?": ["Карызды өчүрөсүңбү?", "Delete the debt?", "حذف الدين؟"],
+"Удалить вместе с записями": ["Жазуулары менен өчүрүү", "Delete with its records", "حذف مع السجلات"],
+"Баланс станет таким, как будто долга не было.": ["Баланс карыз болбогондой болуп калат.", "The balance will be as if the debt never existed.", "سيعود الرصيد كأن الدين لم يكن."],
+"Удалить только долг": ["Карызды гана өчүрүү", "Delete only the debt", "حذف الدين فقط"],
+"Записи и баланс останутся.": ["Жазуулар жана баланс калат.", "The records and balance will stay.", "ستبقى السجلات والرصيد."],
 "Не менять баланс": ["Балансты өзгөртпөө", "Don't change balance", "لا تغير الرصيد"],
 "При удалении вернуть {a} на счёт": ["Өчүргөндө {a} эсепке кайтаруу", "On delete, return {a} to", "عند الحذف أعد {a} إلى"],
 "Отложено в целях": ["Максаттарга топтолгон", "Saved in goals", "المدخر في الأهداف"],
@@ -1062,6 +1079,8 @@ async function merge(base, there, here, tried) {
     OP_KIND.forEach(k => { if (from[k] === undefined) delete op[k]; else op[k] = from[k]; });
     return op;
   });
+  // долг удалили на одном устройстве, а на другом по нему платили: долг остался, значит, нужны и его записи
+  out.ops.forEach(o => { if (o.lend && o.del && (out.debts || []).some(d => d.id === o.lend)) { const at = o.del; out.ops.forEach(x => { if (x.del === at && (x.lend || x.debt) === o.lend) delete x.del; }); } });
   mergeCounter(out, sides, "debts", "debt", "back", o => o.sum, tried);
   mergeCounter(out, sides, "goals", "goal", "have", o => -o.dir * o.sum);
   mergeCounter(out, sides, "goals", "goal", "locked", o => o.out ? 0 : -o.dir * o.sum);
@@ -1529,6 +1548,9 @@ function accounts(mode, op) {
   if (mode === "transfer") transferForm(op);
 }
 
+// название операции: у долгов видно, выдача это или возврат
+const opName = o => o.lend ? tr(o.dir < 0 ? "Дал в долг" : "Взял в долг") : o.debt ? tr(o.dir < 0 ? "Вернул долг" : "Мне вернули") : nm(o.cat);
+const placeOf = o => o.out ? tr(o.type === "d" ? "Баланс не менялся" : "Без списания") : nm(accName(o.acc));
 // ---------- список операций со свайпом ----------
 let returnTo = () => home();
 function opList(box, list, show, empty) {
@@ -1541,10 +1563,10 @@ function opList(box, list, show, empty) {
     wrapEl.className = "op";
     const icons = { e: (db.cats.e.concat(db.gone.e).find(c => c[1] === o.cat) || ["tag"])[0], i: (db.cats.i.concat(db.gone.i).find(c => c[1] === o.cat) || ["tag"])[0], t: "arrows-exchange", d: "cash", g: "target" };
     if (o.sad) icons.e = icons.g = "heart-handshake";
-    const sub = o.type === "t" ? `${nm(accName(o.acc))} ${flip() < 0 ? "←" : "→"} ${nm(accName(o.to))}` : (o.out ? tr("Без списания") : nm(accName(o.acc))) + (o.note ? " · " + o.note : "");
+    const sub = o.type === "t" ? `${nm(accName(o.acc))} ${flip() < 0 ? "←" : "→"} ${nm(accName(o.to))}` : placeOf(o) + (o.note ? " · " + o.note : "");
     const color = o.type === "i" ? "var(--gr)" : o.type === "e" ? "var(--red)" : "var(--tx)";
     wrapEl.innerHTML = `<div class="acts"><button data-a="edit">${icon("pencil")}<span>${tr("Изменить")}</span></button><button data-a="del" style="color:var(--red)">${icon("trash")}<span>${tr("Удалить")}</span></button></div>
-      <button class="front">${icon(icons[o.type])}<span style="flex:1;min-width:0"><span style="display:block">${esc(nm(o.cat))}</span><span style="display:block;font-size:12px;color:var(--mu);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(sub)}</span></span><b style="color:${color}">${o.type === "i" || o.dir > 0 || (o.out && !o.sad) ? LRM + "+" : o.type === "e" || o.dir < 0 ? LRM + "−" : ""}${show(o.sum)}</b></button>`;
+      <button class="front">${icon(icons[o.type])}<span style="flex:1;min-width:0"><span style="display:block">${esc(opName(o))}</span><span style="display:block;font-size:12px;color:var(--mu);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(sub)}</span></span><b style="color:${color}">${o.type === "i" || o.dir > 0 || (o.out && !o.sad && o.type !== "d") ? LRM + "+" : o.type === "e" || o.dir < 0 ? LRM + "−" : ""}${show(o.sum)}</b></button>`;
     const front = wrapEl.querySelector(".front");
     let x = null, y = 0, isOpen = false, moved = false;
     const set = v => { isOpen = v; front.style.transition = "transform .5s cubic-bezier(.4,.1,.2,1)"; front.style.transform = `translateX(${v ? -160 : 0}px)`; wrapEl.classList.toggle("open", v); if (v) { if (opened && opened !== set) opened(false); opened = set; } };
@@ -1559,7 +1581,7 @@ function opList(box, list, show, empty) {
     front.onclick = () => { if (!moved) set(!isOpen); moved = false; };
     const editButton = wrapEl.querySelector('[data-a="edit"]');
     if (o.type === "d" || o.type === "g") editButton.style.visibility = "hidden"; // такие только удаляются
-    if (o.closed) wrapEl.querySelector('[data-a="del"]').style.visibility = "hidden";
+    if (o.closed || (o.lend && (db.debts || []).some(d => d.id === o.lend))) wrapEl.querySelector('[data-a="del"]').style.visibility = "hidden";
     editButton.onclick = () => o.type === "t" ? go("push", () => accounts("transfer", o)) : go("up", () => addScreen(o));
     wrapEl.querySelector('[data-a="del"]').onclick = async () => { if (await commit(() => { const z = db.ops.find(x => x.id === o.id); z.del = Date.now(); relink(z, -1); })) { returnTo(); toast(tr("Удалено в корзину на 21 день"), async () => {
       if (await commit(() => { const z = db.ops.find(x => x.id === o.id); if (z && z.del) { delete z.del; relink(z, 1); } }) && !$("sheet")) returnTo();
@@ -1600,7 +1622,7 @@ function history(tab) {
       const q = query.trim().toLowerCase().replace(",", ".");
       const found = monthOps(monthShift).filter(o =>
         (!fAcc || o.acc === fAcc || o.to === fAcc) && (!fCat || o.cat === fCat) &&
-        (!q || [o.cat, nm(o.cat), o.note, accName(o.acc), nm(accName(o.acc)), accName(o.to), nm(accName(o.to)), String(o.sum / 100)].join(" ").toLowerCase().includes(q)));
+        (!q || [o.cat, nm(o.cat), opName(o), o.note, accName(o.acc), nm(accName(o.acc)), accName(o.to), nm(accName(o.to)), String(o.sum / 100)].join(" ").toLowerCase().includes(q)));
       $("rows").innerHTML = "";
       opList($("rows"), found, money, query || fAcc || fCat ? tr("Ничего не найдено") : tr("За этот месяц операций нет"));
     };
@@ -1792,7 +1814,7 @@ function plans(tab) {
           if (acc && d.my && balance(acc) < v) return error(tr("На счёте не хватает денег"));
           if (await commit(() => {
             db.debts.find(x => x.id === d.id).back += v;
-            if (acc) db.ops.push({ id: newId(), type: "d", dir: d.my ? -1 : 1, sum: v, cat: "Долг", note: d.who, acc, date: today(), debt: d.id });
+            db.ops.push({ id: newId(), type: "d", dir: d.my ? -1 : 1, sum: v, cat: "Долг", note: d.who, acc, date: today(), debt: d.id, ...(acc ? {} : { out: 1 }) });
           })) { openId = null; draw(); }
         };
         button(inner, tr("Записать"), () => pay(false), true);
@@ -1802,18 +1824,45 @@ function plans(tab) {
         inner.insertAdjacentHTML("beforeend", `<div class="line">${timeField("dtm2", tr("Во сколько напомнить"), d.time)}</div>`);
         $("dtm2").onchange = async e => { const v = e.target.value; if (v && await commit(() => db.debts.find(x => x.id === d.id).time = v)) toast(tr("Время сохранено")); };
       }
-      remover(inner, "debts", d.id);
+      const own = live().filter(o => o.debt === d.id || o.lend === d.id), backs = own.filter(o => o.debt).reverse().sort((a, b) => b.date.localeCompare(a.date));
+      if (backs.length) inner.insertAdjacentHTML("beforeend", `<div class="line"><b style="font-size:13px">${tr("Возвраты")}</b></div>`);
+      backs.forEach(o => {
+        const row = document.createElement("div");
+        row.style.cssText = "display:flex;align-items:center;gap:10px;font-size:13px;padding:6px 0";
+        row.innerHTML = `<span style="flex:1;min-width:0"><b>${money(o.sum)}</b> · ${dmy(o.date)}<span style="display:block;font-size:12px;color:var(--mu)">${esc(placeOf(o))}</span></span><button type="button" style="min-height:44px;font-size:13px;color:var(--red)">${tr("Отменить возврат")}</button>`;
+        const flip_ = on => commit(() => { const z = db.ops.find(x => x.id === o.id); if (!z || !!z.del === on) return; if (on) z.del = Date.now(); else delete z.del; relink(z, on ? -1 : 1); });
+        row.querySelector("button").onclick = async () => { if (await flip_(true)) { draw(); toast(tr("Возврат отменён"), async () => { if (await flip_(false) && !$("sheet")) returnTo(); }); } };
+        inner.appendChild(row);
+      });
+      if (!own.length) return remover(inner, "debts", d.id);
+      button(inner, tr("Удалить"), async () => {
+        const line = (a, b) => `<p style="font-size:13px;margin:8px 0 0"><b>${tr(a)}.</b> ${tr(b)}</p>`;
+        const pick = await ask(`<b>${tr("Удалить долг?")}</b>${line("Удалить вместе с записями", "Баланс станет таким, как будто долга не было.")}${line("Удалить только долг", "Записи и баланс останутся.")}`, [tr("Удалить вместе с записями"), tr("Удалить только долг")]);
+        if (pick.i < 0) return;
+        const at = Date.now(), old = db.debts.find(x => x.id === d.id);
+        if (!old || !await commit(() => { db.debts = db.debts.filter(x => x.id !== d.id); if (!pick.i) db.ops.forEach(o => { if (!o.del && (o.debt === d.id || o.lend === d.id)) o.del = at; }); })) return;
+        openId = null; draw();
+        toast(tr(pick.i ? "Долг удалён" : "Удалено в корзину на 21 день"), async () => {
+          if (await commit(() => { if (db.debts.some(x => x.id === d.id)) return; db.debts.push(old); if (!pick.i) db.ops.forEach(o => { if (o.del === at && (o.debt === d.id || o.lend === d.id)) delete o.del; }); }) && !$("sheet")) returnTo();
+        });
+      }).style.color = "var(--red)";
     });
     newButton(tr("Новый долг"), box => {
       box.innerHTML = `<label for="dt" style="font-size:13px">${tr("Тип")}</label><select id="dt" class="wide"><option value="1">${tr("Я должен")}</option><option value="0">${tr("Мне должны")}</option></select>
         ${field("dw", tr("Имя"), `maxlength="24" data-k="abc"`)}${numberField("dv", tr("Сумма") + ", " + prefs.currency)}
+        ${accountField("da", tr("На какой счёт получил"), true)}<div class="note" style="margin:0 0 12px">${tr("Если это старый долг и деньги уже учтены, выбери «Не менять баланс».")}</div>
         <div class="two"><div><label for="dd">${tr("Дата возврата")}</label><input id="dd" type="date"></div><div>${timeField("dtm", tr("Во сколько напомнить"))}</div></div>
         <label for="dr" style="font-size:13px">${tr("Напомнить")}</label><select id="dr" class="wide"><option value="0">${tr("В этот день")}</option><option value="1">${tr("За день")}</option><option value="3">${tr("За 3 дня")}</option><option value="7">${tr("За неделю")}</option></select>`;
+      $("dt").onchange = e => box.querySelector('label[for="da"]').textContent = tr(e.target.value === "1" ? "На какой счёт получил" : "С какого счёта дал");
       button(box, tr("Сохранить"), async () => {
-        const who = $("dw").value.trim(), sum = cents($("dv").value || "0"), date = $("dd").value;
+        const who = $("dw").value.trim(), sum = cents($("dv").value || "0"), date = $("dd").value, acc = $("da").value;
         if (!who || !(sum > 0) || !date) return error(tr("Заполните имя, сумму и дату"));
         const next = { id: newId(), who, my: $("dt").value === "1", sum, back: 0, date, remind: $("dr").value, time: $("dtm").value || prefs.remindAt };
-        if (await commit(() => (db.debts = db.debts || []).push(next))) { form = false; draw(); }
+        if (acc && !next.my && balance(acc) < sum) return error(tr("На счёте не хватает денег"));
+        if (await commit(() => {
+          (db.debts = db.debts || []).push(next);
+          db.ops.push({ id: newId(), type: "d", dir: next.my ? 1 : -1, sum, cat: "Долг", note: who, acc, date: today(), lend: next.id, ...(acc ? {} : { out: 1 }) });
+        })) { form = false; draw(); }
       }, true);
     });
   }
@@ -2044,7 +2093,7 @@ function tables() {
   const kind = { e: tr("Расход"), i: tr("Доход"), t: tr("Перевод"), d: tr("Долг"), g: tr("Цель") };
   const list = live().sort((a, b) => a.date.localeCompare(b.date));
   const ops = [[tr("Дата"), tr("Тип"), tr("Категория"), tr("Счёт"), tr("Куда"), tr("Сумма"), tr("Валюта"), tr("Комментарий")]];
-  list.forEach(o => ops.push([o.date.split("-").reverse().join("."), kind[o.sad ? "e" : o.type], nm(o.cat), o.out ? tr("Без списания") : nm(accName(o.acc)), o.to ? nm(accName(o.to)) : "", (o.dir || 1) * o.sum / 100, prefs.currency, o.note || ""]));
+  list.forEach(o => ops.push([o.date.split("-").reverse().join("."), kind[o.sad ? "e" : o.type], opName(o), placeOf(o), o.to ? nm(accName(o.to)) : "", (o.dir || 1) * o.sum / 100, prefs.currency, o.note || ""]));
   const sums = {};
   list.filter(o => o.type === "i" || o.type === "e").forEach(o => {
     const d = new Date(o.date + "T00:00");
@@ -2244,8 +2293,8 @@ function trash() {
     list.forEach(o => {
       const box = document.createElement(choosing ? "button" : "div"), days = Math.max(1, Math.ceil((o.del + 21 * 864e5 - Date.now()) / 864e5));
       box.className = "box";
-      box.innerHTML = `<div style="display:flex;justify-content:space-between;gap:8px"><span>${choosing ? icon(chosen.has(o.id) ? "square-check" : "square") + " " : ""}${esc(nm(o.cat))}</span><b>${money(o.sum)} ${prefs.currency}</b></div>
-        <div style="font-size:12px;color:var(--mu);margin-top:4px">${o.date.split("-").reverse().join(".")} · ${esc(nm(accName(o.acc)))} · ${tr("осталось дней: {n}", { n: days })}</div>
+      box.innerHTML = `<div style="display:flex;justify-content:space-between;gap:8px"><span>${choosing ? icon(chosen.has(o.id) ? "square-check" : "square") + " " : ""}${esc(opName(o))}</span><b>${money(o.sum)} ${prefs.currency}</b></div>
+        <div style="font-size:12px;color:var(--mu);margin-top:4px">${o.date.split("-").reverse().join(".")} · ${esc(placeOf(o))} · ${tr("осталось дней: {n}", { n: days })}</div>
         ${choosing ? "" : `<div style="display:flex;gap:8px;margin-top:10px"><button class="btn">${tr("Восстановить")}</button><button class="btn" style="color:var(--red)">${tr("Удалить навсегда")}</button></div>`}`;
       if (choosing) {
         box.style.cssText = "display:block;width:100%;text-align:start";
