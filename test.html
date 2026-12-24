@@ -156,11 +156,31 @@ const THEMES = {
   light: ["Светлая", {bg:"#f2f3f4",tx:"#14181b",field:"#ffffff",ln:"#c9ced2",mu:"#4f5a61",tile:"#ffffff",gr:"#146c43",red:"#b3261e",yellow:"#8a5a00"}],
   sand: ["Песок", {bg:"#bfa47a",tx:"#231b0f",field:"#cdb58d",ln:"#8d744d",mu:"#3f3320",tile:"#cdb58d",gr:"#0d4a2a",red:"#8a100c",yellow:"#5c3d00"}]
 };
-let prefs = { remindAt: "10:00", lang: "ru", agreed: "", seen: [], name: "", toured: false, daily: "", bot: false, currency: "USD", theme: "graphite", monthStart: 1, tapHide: true };
+let prefs = { remindAt: "10:00", lang: "ru", agreed: "", seen: [], name: "", toured: false, daily: "", bot: false, botHide: false, currency: "USD", theme: "graphite", monthStart: 1, tapHide: true };
 
 // ---------- языки: русская фраза -> [кыргызча, english, العربية] ----------
 const LANGS = [["ru","Русский"],["ky","Кыргызча"],["en","English"],["ar","العربية"]];
 const WORDS = {
+"💰 Тебе должны вернуть долг": ["💰 Сага карызды кайтарышы керек", "💰 A debt is due to you", "💰 موعد سداد دين لك"],
+"🤝 Пора вернуть долг": ["🤝 Карызды кайтаруу убагы келди", "🤝 Time to pay back a debt", "🤝 حان وقت سداد دينك"],
+"🕊 Срок долга прошёл": ["🕊 Карыздын мөөнөтү өттү", "🕊 The debt is past due", "🕊 انتهى موعد الدين"],
+"Срок: {d}": ["Мөөнөтү: {d}", "Due: {d}", "الموعد: {d}"],
+"Если долг уже закрыт, отметь это в ANZO.": ["Карыз жабылган болсо, аны ANZOдо белгилеп кой.", "If it is already settled, mark it in ANZO.", "إذا سُدّد الدين، فسجّل ذلك في ANZO."],
+"🔁 Платёж по плану": ["🔁 Пландагы төлөм", "🔁 Planned payment", "🔁 دفعة مخططة"],
+"🔁 Доход по плану": ["🔁 Пландагы киреше", "🔁 Planned income", "🔁 دخل مخطط"],
+"Запиши, когда пройдёт.": ["Аткарылганда жазып кой.", "Record it once it goes through.", "سجّلها عند إتمامها."],
+"🤲 Садака": ["🤲 Садака", "🤲 Sadaqah", "🤲 الصدقة"],
+"Цель месяца ещё не выполнена. Даже немного - уже хорошо.": ["Айдын максаты али аткарыла элек. Аз болсо да жакшы.", "This month's goal isn't reached yet. Even a little is good.", "لم يتحقق هدف الشهر بعد. حتى القليل فيه خير."],
+"🌙 Закят": ["🌙 Зекет", "🌙 Zakat", "🌙 الزكاة"],
+"Пора рассчитать закят.": ["Зекетти эсептөө убагы келди.", "Time to calculate zakat.", "حان وقت حساب الزكاة."],
+"✏️ Как прошёл день?": ["✏️ Күнүң кандай өттү?", "✏️ How was your day?", "✏️ كيف كان يومك؟"],
+"Запиши расходы за сегодня, это займёт минуту.": ["Бүгүнкү чыгымдарды жазып кой, бир мүнөт эле кетет.", "Record today's expenses, it takes a minute.", "سجّل مصاريف اليوم، لن يستغرق ذلك سوى دقيقة."],
+"✏️ Давно не виделись": ["✏️ Көптөн бери көрүшпөдүк", "✏️ Long time no see", "✏️ لم نرك منذ مدة"],
+"Запиши последние расходы, когда будет удобно.": ["Ыңгайлуу болгондо акыркы чыгымдарды жазып кой.", "Record your recent expenses whenever it suits you.", "سجّل مصاريفك الأخيرة متى ناسبك ذلك."],
+"Подробности в ANZO.": ["Толугу ANZOдо.", "Details in ANZO.", "التفاصيل في ANZO."],
+"Открыть ANZO": ["ANZOну ачуу", "Open ANZO", "فتح ANZO"],
+"Скрывать суммы и имена": ["Суммаларды жана аттарды жашыруу", "Hide amounts and names", "إخفاء المبالغ والأسماء"],
+"В сообщениях от бота будет только тип напоминания.": ["Боттун билдирүүлөрүндө эскертменин түрү гана болот.", "Bot messages will show only the type of reminder.", "ستعرض رسائل البوت نوع التذكير فقط."],
 "Проверить бота": ["Ботту текшерүү", "Test the bot", "اختبار البوت"],
 "Не получилось связаться с сервером. Проверь интернет и попробуй позже.": ["Сервер менен байланышууга мүмкүн болгон жок. Интернетти текшерип, кийинчерээк аракет кыл.", "Could not reach the server. Check your internet and try again later.", "تعذّر الاتصال بالخادم. تحقق من الإنترنت وحاول لاحقاً."],
 "Напоминания временно не работают. Попробуй позже.": ["Эскертмелер убактылуу иштебей жатат. Кийинчерээк аракет кыл.", "Reminders are temporarily unavailable. Try again later.", "التذكيرات متوقفة مؤقتاً. حاول لاحقاً."],
@@ -2189,23 +2209,28 @@ const passed = x => x.date < today() || (x.date === today() && x.time <= nowHM()
 const timeField = (id, label, value) => `<label for="${id}" style="display:block;font-size:13px">${label}</label><input id="${id}" type="time" value="${hm(value) || prefs.remindAt}">`;
 const dayShift = (date, n) => { const d = new Date(date + "T00:00"); d.setDate(d.getDate() + n); return iso(d); };
 const dm = date => date.split("-").reverse().join(".");
-function reminderItems() {
-  const items = [], add = (id, date, text, screen, at) => { const time = hm(at) || prefs.remindAt; items.push({ id: id + ":" + date + ":" + time, date, time, text, screen }); };
+// text - строка в приложении, title и body - сообщение от бота; forBot добавляет то, что приходит только от бота
+function reminderItems(forBot) {
+  const items = [], add = (id, date, text, screen, at, title, body) => { const time = hm(at) || prefs.remindAt; items.push({ id: id + ":" + date + ":" + time, date, time, text, screen, title: tr(title), body }); };
+  // имя и сумма; если человек их скрыл, они не уходят на сервер
+  const about = (name, sum) => prefs.botHide ? tr("Подробности в ANZO.") : (name.length > 60 ? name.slice(0, 59) + "…" : name) + " · " + money(sum) + " " + prefs.currency;
   (db.debts || []).forEach(d => {
     const left = d.sum - d.back;
     if (left <= 0) return;
     const text = tr(d.my ? "Долг: я должен {who} {a} до {d}" : "Долг: {who} должен мне {a} до {d}", { who: d.who, a: money(left) + " " + prefs.currency, d: dm(d.date) });
-    add("d" + d.id, dayShift(d.date, -Number(d.remind)), text, "debts", d.time);
-    if (d.remind !== "0") add("d" + d.id, d.date, text, "debts", d.time);
+    const message = [d.my ? "🤝 Пора вернуть долг" : "💰 Тебе должны вернуть долг", about(d.who, left) + "\n" + tr("Срок: {d}", { d: dm(d.date) })];
+    add("d" + d.id, dayShift(d.date, -Number(d.remind)), text, "debts", d.time, ...message);
+    if (d.remind !== "0") add("d" + d.id, d.date, text, "debts", d.time, ...message);
+    if (forBot) add("o" + d.id, dayShift(d.date, 3), text, "debts", d.time, "🕊 Срок долга прошёл", about(d.who, left) + "\n" + tr("Если долг уже закрыт, отметь это в ANZO."));
   });
   (db.rec || []).forEach(r => {
-    add("r" + r.id, r.next, tr("Пора записать: {name} - {a}", { name: recName(r), a: money(r.sum) + " " + prefs.currency }), "rec", r.time);
+    add("r" + r.id, r.next, tr("Пора записать: {name} - {a}", { name: recName(r), a: money(r.sum) + " " + prefs.currency }), "rec", r.time, r.type === "i" ? "🔁 Доход по плану" : "🔁 Платёж по плану", about(recName(r), r.sum) + "\n" + tr("Запиши, когда пройдёт."));
     items[items.length - 1].rec = r.id;
   });
-  if (db.zakatDate) add("z", db.zakatDate, tr("Пора рассчитать закят"), "sadaka", db.zakatTime);
+  if (db.zakatDate) add("z", db.zakatDate, tr("Пора рассчитать закят"), "sadaka", db.zakatTime, "🌙 Закят", tr("Пора рассчитать закят."));
   if (db.sadaka && db.sadaka.target) [0, 1, 2].forEach(n => {
     const [a, b] = period(n);
-    if (paidFor(a.slice(0, 7)) < db.sadaka.target) add("s", dayShift(b, -5), tr("Садака: цель месяца ещё не выполнена"), "sadaka");
+    if (paidFor(a.slice(0, 7)) < db.sadaka.target) add("s", dayShift(b, -5), tr("Садака: цель месяца ещё не выполнена"), "sadaka", "", "🤲 Садака", tr("Цель месяца ещё не выполнена. Даже немного - уже хорошо."));
   });
   return items.sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time));
 }
@@ -2220,11 +2245,12 @@ function planReminders() {
   if (!SERVER || !tg || !tg.initData || !(prefs.bot || prefs.botUsed)) return;
   clearTimeout(planTimer);
   planTimer = setTimeout(async () => {
-    const hello = prefs.name ? prefs.name + ", " : "";
     const body = JSON.stringify({
-      initData: tg.initData, tz: -new Date().getTimezoneOffset(),
-      items: prefs.bot ? reminderItems().filter(x => x.date >= dayShift(today(), -3)).slice(0, 30).map(x => ({ id: x.id, date: x.date, time: x.time, text: hello + x.text })) : [],
-      daily: prefs.bot && prefs.daily !== "" ? { time: hm(prefs.daily), hour: Number(hm(prefs.daily).slice(0, 2)), done: live().some(o => o.date === today()) ? today() : "", text: hello + tr("Запиши расходы за сегодня") } : null
+      initData: tg.initData, tz: -new Date().getTimezoneOffset(), open: tr("Открыть ANZO"),
+      items: prefs.bot ? reminderItems(true).filter(x => x.date >= dayShift(today(), -3)).slice(0, 30).map(x => ({ id: x.id, date: x.date, time: x.time, title: x.title, text: x.body })) : [],
+      daily: prefs.bot && prefs.daily !== "" ? { time: hm(prefs.daily), hour: Number(hm(prefs.daily).slice(0, 2)), done: live().some(o => o.date === today()) ? today() : "", title: tr("✏️ Как прошёл день?"), text: tr("Запиши расходы за сегодня, это займёт минуту."),
+        // кто три дня не открывал приложение, тому бот пишет раз в неделю
+        rare: dayShift(today(), 3), rareTitle: tr("✏️ Давно не виделись"), rareText: tr("Запиши последние расходы, когда будет удобно.") } : null
     });
     const stamp = body.replace(tg.initData, "");
     if (stamp === sentPlan) return;
@@ -2239,7 +2265,7 @@ async function testBot() {
   if (!tg || !tg.initData) return tell(tr("Открой приложение через бота в Telegram."));
   toast(tr("Проверяю…"));
   let r;
-  try { r = await (await fetch(SERVER, { method: "POST", body: JSON.stringify({ initData: tg.initData, test: tr("ANZO: проверка связи. Всё работает.") }) })).json(); }
+  try { r = await (await fetch(SERVER, { method: "POST", body: JSON.stringify({ initData: tg.initData, test: tr("ANZO: проверка связи. Всё работает."), open: tr("Открыть ANZO") }) })).json(); }
   catch (e) { return fail(1, "Не получилось связаться с сервером. Проверь интернет и попробуй позже."); }
   hideToast();
   if (!r.version) return fail(2, "Напоминания временно не работают. Попробуй позже.");
@@ -2261,6 +2287,7 @@ function reminders() {
     ${prefs.daily !== "" ? `<div class="row"><label for="daily">${tr("Во сколько")}</label><input id="daily" type="time" value="${hm(prefs.daily)}"></div>` : ""}
     ${db.sadaka && db.sadaka.target ? `<div class="row">${icon("heart-handshake")}<label for="rat">${tr("Садака: время напоминания")}</label><input id="rat" type="time" value="${prefs.remindAt}"></div>` : ""}
     <button class="row" id="bot">${icon("send")}<span class="grow">${tr("Сообщения от бота")}</span><b>${prefs.bot ? tr("Вкл") : tr("Выкл")}</b></button>
+    ${prefs.bot ? `<button class="row" id="bhide">${icon("eye-off")}<span class="grow">${tr("Скрывать суммы и имена")}<span style="display:block;font-size:12px;color:var(--mu)">${tr("В сообщениях от бота будет только тип напоминания.")}</span></span><b>${prefs.botHide ? tr("Вкл") : tr("Выкл")}</b></button>` : ""}
     ${SERVER && prefs.bot ? `<button class="btn" id="test" style="display:block;width:100%;margin-top:12px">${tr("Проверить бота")}</button>` : ""}
     ${SERVER ? "" : `<div class="note">${tr("Сообщения от бота заработают после подключения сервера. Пока напоминания видны здесь.")}</div>`}</div>${navBar("none")}`;
   $("back").onclick = () => go("pop", home);
@@ -2273,6 +2300,7 @@ function reminders() {
   // перерисовываем, когда поле закрыто, чтобы не сбивать выбор времени
   if ($("daily")) { $("daily").onchange = e => { if (e.target.value) { prefs.daily = e.target.value; store_(); } }; }
   if ($("rat")) $("rat").onchange = e => { if (e.target.value) { prefs.remindAt = e.target.value; store_(); } };
+  if ($("bhide")) $("bhide").onclick = () => { prefs.botHide = !prefs.botHide; store_().then(reminders); };
   if ($("test")) $("test").onclick = testBot;
   $("bot").onclick = async () => {
     if (!prefs.bot && (await ask(`<b>${tr("Включить сообщения от бота?")}</b><p style="font-size:14px">${tr("Тексты напоминаний (с именами и суммами), даты и номер твоего Telegram будут передаваться на сервер разработчика в Google. Выключить можно здесь же.")}</p>`, [tr("Согласен, включить")])).i < 0) return;
